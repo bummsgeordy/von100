@@ -1,5 +1,10 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
-import { Activity, GitCompareArrows, HeartPulse, Info, Library, ShieldCheck } from 'lucide-react';
+import ExternalLink from './components/ExternalLink';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
+import { useDraft } from './components/Workspace';
+import { comparisonExample, emptyComparison, emptyScenario, example } from './data/demo';
+import { disclaimer } from './lib/riskText';
 import AboutPage from './pages/AboutPage';
 import CompareOptionsPage from './pages/CompareOptionsPage';
 import EvidencePage from './pages/EvidencePage';
@@ -7,63 +12,93 @@ import HomePage from './pages/HomePage';
 import RiskBuilderPage from './pages/RiskBuilderPage';
 
 const navItems = [
-  { to: '/', label: 'Home', icon: HeartPulse },
-  { to: '/risk-builder', label: 'Risiko erklären', icon: Activity },
-  { to: '/compare', label: 'Optionen vergleichen', icon: GitCompareArrows },
-  { to: '/evidence', label: 'Evidenz', icon: Library },
-  { to: '/about', label: 'Über', icon: Info },
+  { to: '/', label: 'Startseite' },
+  { to: '/risk-builder', label: 'Risiko erklären' },
+  { to: '/compare', label: 'Optionen vergleichen' },
+  { to: '/evidence', label: 'Wissen & Quellen' },
+  { to: '/about', label: 'Über von100' },
 ];
+const firstExample = example();
+
+function Header() {
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  return (
+    <header className="site-header" onKeyDown={event => {
+      if (event.key === 'Escape' && open) {
+        event.stopPropagation();
+        setOpen(false);
+        menu.current?.focus();
+      }
+    }} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
+      <div className="wrap header-inner">
+        <Link className="brand" to="/" aria-label="von100 – Startseite" onClick={() => setOpen(false)}>
+          <img width="44" height="44" alt="" src={import.meta.env.BASE_URL + 'von100.svg'} />
+          <span>von100<small lang="en">Let’s talk about risk</small></span>
+        </Link>
+        <button className="icon-btn menu-btn" aria-controls="main-nav" aria-expanded={open}
+          onClick={() => setOpen(!open)} aria-label={open ? 'Menü schließen' : 'Menü öffnen'} ref={menu}>
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav id="main-nav" className={open ? 'is-open' : ''} aria-label="Hauptnavigation">
+          {navItems.map(({ to, label }) => (
+            <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}>{label}</NavLink>
+          ))}
+          <ExternalLink className="parent-link" href="https://engert.me/#praxis">engert.me <ArrowUpRight /></ExternalLink>
+        </nav>
+      </div>
+    </header>
+  );
+}
 
 export default function App() {
+  const scenario = useDraft(firstExample, emptyScenario);
+  const comparison = useDraft(comparisonExample, emptyComparison);
+  const [base, setBase] = useState(10);
+  const main = useRef<HTMLElement>(null);
+  const { pathname, search, key } = useLocation();
+  const previousEntry = useRef(key);
+
+  useEffect(() => {
+    const title = pathname === '/evidence' && new URLSearchParams(search).get('thema') === 'studie'
+      ? 'ASCEND-Studie' : navItems.find(item => item.to === pathname)?.label ?? 'Startseite';
+    document.title = title + ' · von100';
+    // Keep the skip link first in the tab order on initial load.
+    if (previousEntry.current === key) return;
+    previousEntry.current = key;
+    main.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [pathname, search, key]);
+
   return (
-    <div className="min-h-screen bg-slate-50 text-ink">
-      <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 overflow-hidden px-4 py-3 md:flex-row md:items-center md:justify-between md:px-6">
-          <NavLink to="/" className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600 text-white">
-              <ShieldCheck size={22} aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-xl font-semibold leading-tight">von100</span>
-              <span className="block text-sm text-muted">Let&apos;s talk about risk</span>
-            </span>
-          </NavLink>
-
-          <nav className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto md:w-auto" aria-label="Hauptnavigation">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) =>
-                    [
-                      'inline-flex min-h-10 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition',
-                      isActive
-                        ? 'bg-brand-50 text-brand-700'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-ink',
-                    ].join(' ')
-                  }
-                >
-                  <Icon size={17} aria-hidden="true" />
-                  <span className="whitespace-nowrap">{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-8 md:px-6 lg:py-10">
+    <>
+      <a href="#main" className="skip" onClick={event => {
+        event.preventDefault();
+        main.current?.focus();
+      }}>Zum Inhalt</a>
+      <Header />
+      <main id="main" ref={main} tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/risk-builder" element={<RiskBuilderPage />} />
-          <Route path="/compare" element={<CompareOptionsPage />} />
+          <Route path="/" element={<HomePage base={base} setBase={setBase}
+            resumeRisk={scenario.hasCustom ? () => scenario.setDemo(false) : undefined}
+            resumeComparison={comparison.hasCustom ? () => comparison.setDemo(false) : undefined}
+            onExample={() => scenario.loadExample(example(base))} />} />
+          <Route path="/risk-builder" element={<RiskBuilderPage draft={scenario} />} />
+          <Route path="/compare" element={<CompareOptionsPage draft={comparison} />} />
           <Route path="/evidence" element={<EvidencePage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-    </div>
+      <footer className="wrap site-footer">
+        <span>{disclaimer}</span>
+        <nav aria-label="Mehr zum Projekt">
+          <Link to="/about">Projekt & Datenschutz</Link>
+          <ExternalLink href="https://github.com/bummsgeordy/von100">GitHub <ArrowUpRight /></ExternalLink>
+        </nav>
+      </footer>
+    </>
   );
 }

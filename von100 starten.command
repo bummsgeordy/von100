@@ -1,40 +1,24 @@
 #!/bin/zsh
 set -e
 
-cd "$(dirname "$0")"
+cd "${0:A:h}"
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 
-APP_URL="http://127.0.0.1:5173/von100/"
-
-echo "von100 lokal starten"
-echo "Arbeitsordner: $(pwd)"
-echo ""
-
-if ! command -v node >/dev/null 2>&1; then
-  echo "Node.js wurde nicht gefunden."
-  echo "Bitte installiere Node.js LTS von https://nodejs.org/ und starte diese Datei danach erneut."
-  echo ""
-  read "unused?Druecke Enter zum Schliessen..."
+if ! command -v npm >/dev/null || ! command -v node >/dev/null ||
+   ! node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number)
+     process.exit(major >= 26 || (major === 24 && minor >= 15) ||
+       (major === 22 && (minor > 22 || (minor === 22 && patch >= 2))) ? 0 : 1)'; then
+  echo "Bitte installiere eine aktuelle Version von Node.js LTS inklusive npm von https://nodejs.org/."
+  read "unused?Zum Schließen die Eingabetaste drücken."
   exit 1
 fi
 
-if ! command -v npm >/dev/null 2>&1; then
-  echo "npm wurde nicht gefunden. Bitte installiere Node.js LTS inklusive npm."
-  echo ""
-  read "unused?Druecke Enter zum Schliessen..."
-  exit 1
+if [[ ! -x node_modules/.bin/vite || ! -e node_modules/.package-lock.json ||
+      package-lock.json -nt node_modules/.package-lock.json ||
+      package.json -nt node_modules/.package-lock.json ]]; then
+  echo "Installiere die benötigten Pakete für von100 …"
+  npm ci --include=dev --no-audit --no-fund
 fi
 
-if [ ! -d "node_modules" ]; then
-  echo "Installiere Abhaengigkeiten..."
-  npm install
-  echo ""
-fi
-
-echo "Oeffne ${APP_URL}"
-open "${APP_URL}" >/dev/null 2>&1 || true
-echo ""
-echo "Der lokale Server laeuft, solange dieses Terminalfenster offen ist."
-echo "Zum Beenden: Ctrl+C druecken oder das Fenster schliessen."
-echo ""
-
-npm run dev -- --host 127.0.0.1 --port 5173
+echo "von100 startet im Browser. Zum Beenden im Terminal Ctrl+C drücken."
+exec npm run dev -- --host 127.0.0.1 --port 5173 --open /von100/

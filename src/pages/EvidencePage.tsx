@@ -1,142 +1,135 @@
-import { ExternalLink } from 'lucide-react';
+import ExternalLink from '../components/ExternalLink';
+import { ArrowRight, ArrowUpRight, Scale } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import StudyPage from './StudyPage';
 
-const rules = [
-  {
-    title: 'Absolute Risiken zuerst',
-    body: 'Beschreiben Sie die Ausgangszahl und die Zahl mit Intervention. Relative Angaben koennen ergaenzen, sollen aber nicht allein stehen.',
-  },
-  {
-    title: 'Natuerliche Haeufigkeiten',
-    body: 'Formate wie "3 von 100" sind im Gespraech leichter anschlussfaehig als Prozentwerte oder wechselnde Nenner.',
-  },
-  {
-    title: 'Icon-Arrays nutzen',
-    body: 'Piktogramme machen sichtbar, wie viele Personen betroffen sind und wie viele nicht betroffen sind.',
-  },
-  {
-    title: 'Zeit und Zielgruppe nennen',
-    body: 'Ein Risiko braucht einen Zeitraum und eine passende Population, sonst ist die Zahl kaum interpretierbar.',
-  },
-  {
-    title: 'Baseline und Intervention trennen',
-    body: 'Erst das Ausgangsrisiko zeigen, dann die Veraenderung durch die Massnahme. So bleibt die absolute Differenz erkennbar.',
-  },
-  {
-    title: 'Kurz und plain language',
-    body: 'Wenige Endpunkte, kurze Saetze, konkrete Woerter. Fachbegriffe wie ARR, RRR, NNT oder NNH nur fuer Fachansichten.',
-  },
-];
-
-const sources = [
-  {
-    label: 'NICE NG197: Shared decision making, Empfehlungen 1.4.5 bis 1.4.11',
-    href: 'https://www.nice.org.uk/guidance/ng197/chapter/Recommendations',
-    note: 'Absolute Risiken, natuerliche Haeufigkeiten, gleiche Nenner, definierte Zeitraeume, positive und negative Rahmung.',
-  },
-  {
-    label: 'NCBI Bookshelf: NICE Evidence review D, risk communication',
-    href: 'https://www.ncbi.nlm.nih.gov/books/NBK572436/',
-    note: 'Evidenzuebersicht zu Formaten fuer Risiko- und Nutzenkommunikation.',
-  },
-  {
-    label: 'AAFP/FPM: Five Ways to Communicate Risks So That Patients Understand',
-    href: 'https://www.aafp.org/fpm/2018/1100/p28.html',
-    note: 'Primaeraerztliche Strategien: absolute Risiken, passende Zahlenformate, visuelle Hilfen, plain language.',
-  },
-  {
-    label: 'AAFP/FPM: Understanding the Risks of Medical Interventions',
-    href: 'https://www.aafp.org/fpm/2000/0500/p59',
-    note: 'Klinische Einordnung von absolutem Risiko, relativer Risikoreduktion und NNT.',
-  },
-  {
-    label: 'AHRQ: Principles for Comparing Medical Interventions',
-    href: 'https://effectivehealthcare.ahrq.gov/products/methods-guidance-principles/methods',
-    note: 'Comparative Effectiveness Reviews sollen Nutzen, Schaden und Trade-offs konsistent darstellen; absolute Angaben helfen Entscheidungen.',
-  },
-  {
-    label: 'AHRQ: Assessing Harms when Comparing Medical Interventions',
-    href: 'https://effectivehealthcare.ahrq.gov/products/methods-guidance-harms/methods',
-    note: 'Schadensendpunkte sollen aktiv identifiziert, priorisiert und klar berichtet werden.',
-  },
-  {
-    label: 'BJGP Open / PMC: Cardiovascular disease risk communication in NHS Health Checks',
-    href: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8596312/',
-    note: 'Studie zur praktischen Schwierigkeit von CVD-Risikokommunikation in primaeraerztlichen Health Checks.',
-  },
-  {
-    label: 'NCBI Bookshelf: RICO study scientific summary',
-    href: 'https://www.ncbi.nlm.nih.gov/books/NBK573191/',
-    note: 'Visualisierung und interaktive Risikodarstellung koennen die Verstaendlichkeit von CVD-Risiko unterstuetzen.',
-  },
-];
-
-const guidelineLinks = [
-  ['AWMF Leitlinienregister', 'https://register.awmf.org/de/leitlinien'],
-  ['AWMF Patienteninformationen', 'https://register.awmf.org/de/patienteninformationen'],
-  ['NICE Guidance', 'https://www.nice.org.uk/guidance'],
-  ['KDIGO Guidelines', 'https://kdigo.org/guidelines/'],
-  ['ESC Guidelines', 'https://www.escardio.org/guidelines'],
-  ['DDG Leitlinien und Praxisempfehlungen', 'https://www.ddg.info/behandlung-leitlinien/leitlinien-praxisempfehlungen'],
-];
+const portals = [
+  ['AWMF', 'Deutsche Leitlinien', 'https://register.awmf.org/de/leitlinien'],
+  ['NICE', 'Britische Leitlinien', 'https://www.nice.org.uk/guidance'],
+  ['KDIGO', 'Nierenerkrankungen', 'https://kdigo.org/guidelines/'],
+  ['ESC', 'Herz und Kreislauf', 'https://www.escardio.org/guidelines'],
+  ['DDG', 'Diabetes', 'https://www.ddg.info/behandlung-leitlinien/leitlinien-praxisempfehlungen'],
+] as const;
 
 export default function EvidencePage() {
+  const [params] = useSearchParams();
+  if (params.get('thema') === 'studie') return <StudyPage />;
+
   return (
-    <div className="space-y-6">
-      <section className="max-w-4xl">
-        <h1 className="section-title">Evidenz und Regeln</h1>
-        <p className="mt-3 text-lg leading-8 text-slate-600">
-          von100 uebersetzt keine Leitlinieninhalte. Die App nutzt bekannte Prinzipien der
-          Risikokommunikation, damit vorhandene Studiendaten und Leitlinienzahlen verstaendlicher
-          besprochen werden koennen.
-        </p>
-      </section>
-
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {rules.map((rule) => (
-          <article key={rule.title} className="panel panel-pad">
-            <h2 className="text-lg font-semibold text-ink">{rule.title}</h2>
-            <p className="mt-2 leading-7 text-slate-600">{rule.body}</p>
-          </article>
-        ))}
-      </section>
-
-      <section className="panel panel-pad">
-        <h2 className="text-xl font-semibold text-ink">Genutzte frei zugaengliche Quellen</h2>
-        <div className="mt-4 grid gap-3">
-          {sources.map((source) => (
-            <a
-              key={source.href}
-              className="block rounded-lg border border-slate-200 p-4 transition hover:border-brand-600 hover:bg-brand-50"
-              href={source.href}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span className="flex items-start justify-between gap-3 font-semibold text-brand-700">
-                {source.label}
-                <ExternalLink className="mt-0.5 shrink-0" size={17} aria-hidden="true" />
-              </span>
-              <span className="mt-2 block text-sm leading-6 text-slate-600">{source.note}</span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section className="panel panel-pad">
-        <h2 className="text-xl font-semibold text-ink">Leitlinienportale fuer Inhalte</h2>
-        <p className="mt-2 leading-7 text-slate-600">
-          Fuer echte Szenarien sollten absolute Zahlen aus aktuellen Leitlinien, Evidenzberichten
-          oder Primaerstudien uebernommen und mit Quelle, Population und Zeitraum dokumentiert
-          werden.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {guidelineLinks.map(([label, href]) => (
-            <a key={href} className="btn-secondary" href={href} target="_blank" rel="noreferrer">
-              {label}
-              <ExternalLink size={16} aria-hidden="true" />
-            </a>
-          ))}
-        </div>
-      </section>
+    <div className="wrap reading">
+      <h1>Was sagen die Zahlen aus?</h1>
+      <p className="lead">Ein gutes Gespräch beginnt mit drei Fragen. Was kann passieren? Wem? Und in welchem Zeitraum?</p>
+      <div className="reading-grid">
+        <section>
+          <h2>Risiken im Gespräch</h2>
+          <details open>
+            <summary>Was heißt „30&nbsp;% weniger“?</summary>
+            <p>Im <Link to="/">Rechenbeispiel</Link> kommen innerhalb von fünf Jahren ohne Behandlung
+              10 von 100 Menschen ins Krankenhaus, mit Behandlung 7 von 100. Das sind <strong>3 von 100 weniger</strong>,
+              also 3 Prozentpunkte Unterschied.</p>
+            <p>Die 30&nbsp;% beziehen sich auf die ursprünglichen 10. Bei 40 von 100 wären es dagegen
+              12 weniger. Ohne das Ausgangsrisiko kann die relative Zahl allein einen falschen Eindruck vermitteln.</p>
+            <p className="sources">
+              <ExternalLink href="https://www.nice.org.uk/guidance/ng197/resources/shared-decision-making.pdf-66142087186885#page=15">NICE NG197, 1.4.5–11 (PDF)</ExternalLink>
+              <ExternalLink href="https://www.ebm-netzwerk.de/de/medien/pdf/gpgi_2_20160721.pdf#page=13">Gute Praxis Gesundheitsinformation (PDF)</ExternalLink>
+            </p>
+          </details>
+          <details>
+            <summary>Wann helfen Figuren und Zahlen?</summary>
+            <p>„7 von 100“ zeigt einen Teil der ganzen Gruppe. Eine Figur steht für eine Person.
+              7 sind betroffen, 93 nicht. Bei größeren Gruppen stehen Punkte für die Personen.
+              Die Bilder sagen nicht, welche einzelnen Menschen von einer Behandlung profitieren.</p>
+            <p>Gleiche Gruppengrößen erleichtern den Vergleich. Bilder können helfen, aber nicht jeder versteht
+              Häufigkeiten besser als Prozentwerte. Frag nach, welche Darstellung passt.</p>
+            <p>In einer kleinen randomisierten Studie mit 90 Menschen mit Vorhofflimmern zeigte sich
+              beim Verständnis kein statistisch eindeutiger Unterschied zwischen bewegten und unbewegten Grafiken.</p>
+            <p className="sources">
+              <ExternalLink href="https://journals.sagepub.com/doi/full/10.1177/0272989X251346811">Zikmund-Fisher et al., 2025</ExternalLink>
+              <ExternalLink href="https://www.sciencedirect.com/science/article/pii/S2451958826002769">Wang et al., 2026</ExternalLink>
+              <ExternalLink href="https://www.ncbi.nlm.nih.gov/books/NBK572436/">NICE, Evidenzbericht D</ExternalLink>
+            </p>
+          </details>
+          <details>
+            <summary>Welche Zahlen sind vergleichbar?</summary>
+            <p>Vergleiche ähnliche Menschen, dasselbe Ereignis und denselben Zeitraum. Fünf Jahre sind nicht
+              dasselbe wie ein Jahr mal fünf. Zähle pro Ereignis nur Personen, die es mindestens einmal erleben,
+              nicht alle Vorfälle. Angaben pro Personenjahr sind keine solchen Häufigkeiten.</p>
+            <p>Nutzen und Schaden gehören nebeneinander. Verschiedene Studien können unterschiedliche
+              Ausgangsrisiken haben. Ohne passenden direkten Vergleich gibt es keine verlässliche Rangfolge.
+              Notiere die Quelle, Unsicherheiten und mögliche Unterschiede zur eigenen Situation.</p>
+            <p className="sources">
+              <ExternalLink href="https://www.ncbi.nlm.nih.gov/books/NBK115754/">AHRQ, Nutzen und Schaden</ExternalLink>
+              <ExternalLink href="https://www.ncbi.nlm.nih.gov/books/NBK47098/">AHRQ, unerwünschte Folgen</ExternalLink>
+            </p>
+          </details>
+          <details>
+            <summary>Wie kann ich nachfragen, ohne zu prüfen?</summary>
+            <p>Verwende kurze Sätze und konkrete Wörter. Besprich eine mögliche Folge nach der anderen.
+              Lege die Verantwortung für eine gute Erklärung bei dir selbst.</p>
+            <blockquote>„Ich möchte sichergehen, dass ich das verständlich erklärt habe.
+              Wie würden Sie den Unterschied beschreiben? Was ist Ihnen dabei besonders wichtig?“</blockquote>
+            <p>Englische Hausarztpraxen berichteten in Interviews, dass selbst die Bedeutung eines
+              Zehnjahresrisikos im Gespräch schwer zu vermitteln sein kann.</p>
+            <p className="sources">
+              <ExternalLink href="https://www.ahrq.gov/health-literacy/improve/precautions/tool5.html">AHRQ, Teach-back</ExternalLink>
+              <ExternalLink href="https://www.aafp.org/fpm/2018/1100/p28">AAFP, Gesprächsführung</ExternalLink>
+              <ExternalLink href="https://eprints.staffs.ac.uk/6943/7/BJGPO.2021.0049.full.pdf">Gidlow et al., 2021 (PDF)</ExternalLink>
+            </p>
+          </details>
+          <details>
+            <summary>Wie werden relatives Risiko, NNT und NNH berechnet?</summary>
+            <p>Bei gleich großen Gruppen teilt man für das relative Risiko die zweite Zahl durch die erste.
+              Aus 7 und 10 ergibt sich 0,7. Bei 0 in der Vergleichsgruppe ist das Verhältnis nicht definiert.
+              Ein Chancen- oder Ratenverhältnis ist etwas anderes.</p>
+            <p>Die <strong>NNT</strong> gibt an, wie viele Menschen im genannten Zeitraum im Mittel behandelt
+              werden müssten, damit im Vergleich eine Person zusätzlich profitiert (<strong>NNTB</strong>)
+              oder einen zusätzlichen Schaden erleidet (<strong>NNTH</strong>, auch NNH genannt).
+              Entscheidend ist, ob das Ereignis erwünscht ist.</p>
+            <p>Rechenbeispiel für einen Nutzen von 3 je 100 Personen: 100 geteilt durch 3 ergibt aufgerundet
+              34. Das bedeutet nicht, dass in jeder Gruppe von 34 Menschen genau eine Person profitiert.
+              Bei gleichen Häufigkeiten gibt es keinen endlichen Wert.</p>
+            <p>Die Kennzahlen setzen eine ursächliche Wirkung voraus. Sie hängen von Zeitraum und Ausgangsrisiko
+              ab. Gerundete Eingaben und unsichere Studienergebnisse können sie stark verändern.</p>
+            <p className="sources">
+              <ExternalLink href="https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-15">Cochrane-Handbuch, Kap. 15.4</ExternalLink>
+              <ExternalLink href="https://www.aafp.org/fpm/2000/0500/p59">AAFP, Rechenbeispiele</ExternalLink>
+            </p>
+          </details>
+          <details>
+            <summary>Was ist belegt und was bleibt offen?</summary>
+            <p>Eine Cochrane-Übersicht von 2024 zeigt, dass Entscheidungshilfen Wissen und
+              Risikoeinschätzung verbessern können. Die deutsche Versorgungsleitlinie zur chronischen
+              koronaren Herzkrankheit beschreibt, wie persönliche Ziele ins Gespräch gehören.</p>
+            <p>Zusätzliche Zahlen und Figuren helfen aber nicht automatisch. In 24 US-amerikanischen
+              Hausarztpraxen verglich eine randomisierte Studie zwei Entscheidungshilfen zur Darmkrebsfrüherkennung.
+              Mit Zahlen und Figuren war das Wissen nicht nachweisbar besser als mit einer Erklärung in Worten.</p>
+            <p>Das ist kein Wirksamkeitsnachweis für von100. Der Prototyp stellt eingegebene Zahlen dar.
+              Er bewertet weder die Studienqualität noch die persönliche Eignung einer Behandlung.</p>
+            <p className="sources">
+              <ExternalLink href="https://www.cochrane.org/evidence/CD001431_patient-decision-aids-help-people-who-are-facing-decisions-about-health-treatment-or-screening">Stacey et al., Cochrane 2024</ExternalLink>
+              <ExternalLink href="https://pubmed.ncbi.nlm.nih.gov/43166426/">Rager et al., 2026</ExternalLink>
+              <ExternalLink href="https://www.leitlinien.de/themen/khk/khk_version-7/kapitel-5">NVL Chronische KHK, Kap. 5</ExternalLink>
+            </p>
+          </details>
+        </section>
+        <aside>
+          <section className="reading-note">
+            <h2><Scale />Aus der Praxis</h2>
+            <p>Weniger Gefäßereignisse, mehr Blutungen. Was bedeuten die Ergebnisse der ASCEND-Studie für das Gespräch?</p>
+            <Link to="/evidence?thema=studie">Studienbeispiel ansehen <ArrowRight /></Link>
+          </section>
+          <section>
+            <h2>Leitlinien finden</h2>
+            <p>Prüfe für eigene Zahlen die aktuelle Fassung und die zugrunde liegenden Studien.</p>
+            <ul className="portals">
+              {portals.map(([name, purpose, href]) => (
+                <li key={name}><ExternalLink href={href}>{name} <ArrowUpRight /></ExternalLink><span>{purpose}</span></li>
+              ))}
+            </ul>
+          </section>
+          <p className="muted text-sm">Gezielte Quellenauswahl vom 27. Dezember 2026. Keine systematische Literaturübersicht.</p>
+        </aside>
+      </div>
     </div>
   );
 }

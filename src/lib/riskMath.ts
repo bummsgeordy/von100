@@ -1,203 +1,130 @@
-import type {
-  RiskComparisonOption,
-  RiskDenominator,
-  RiskMetrics,
-  RiskOutcome,
-  RiskScenario,
-  RiskValidationResult,
+import {
+  denominators, outcomeKeys,
+  type EventDirection, type RiskComparison, type RiskContext, type RiskDenominator,
+  type RiskMetrics, type RiskScenario,
 } from '../types/risk';
 
-const allowedDenominators: RiskDenominator[] = [100, 1000, 10000];
+const integers = new Intl.NumberFormat('de-DE');
+const ratios = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 5 });
+const decimals = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+export const formatCount = (value: number) => integers.format(value);
 
-export function isRiskDenominator(value: number): value is RiskDenominator {
-  return allowedDenominators.includes(value as RiskDenominator);
+export function formatNaturalFrequency(events: number, denominator: RiskDenominator) {
+  return `${formatCount(events)} von ${formatCount(denominator)} Personen`;
 }
 
-export function clampEvents(value: number, denominator: RiskDenominator): number {
-  if (!Number.isFinite(value)) {
-    return 0;
-  }
-
-  return Math.min(Math.max(Math.round(value), 0), denominator);
+export function parseCount(raw: string, denominator: RiskDenominator): number | null {
+  if (!/^\d+$/.test(raw.trim())) return null;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) && n <= denominator ? n : null;
 }
 
-export function normalizeEvents(
-  events: number,
-  fromDenominator: RiskDenominator,
-  toDenominator: RiskDenominator,
-): number {
-  return Math.round((events / fromDenominator) * toDenominator);
-}
-
-export function formatNaturalFrequency(events: number, denominator: RiskDenominator): string {
-  const safeEvents = clampEvents(events, denominator);
-  return `${safeEvents} von ${denominator} Personen`;
+// A smaller denominator is allowed only if no person would be rounded away.
+export function normalizeEvents(raw: string, from: RiskDenominator, to: RiskDenominator) {
+  if (!raw.trim()) return '';
+  const count = parseCount(raw, from);
+  if (count === null || (count * to) % from !== 0) return null;
+  return String((count * to) / from);
 }
 
 export function calculateRiskMetrics(
-  baselineEvents: number,
-  interventionEvents: number,
-  denominator: RiskDenominator,
-  kind: RiskOutcome['kind'] = 'benefit',
+  baseline: number, intervention: number, denominator: RiskDenominator, direction: EventDirection,
 ): RiskMetrics {
-  const baseline = clampEvents(baselineEvents, denominator);
-  const intervention = clampEvents(interventionEvents, denominator);
-  const absoluteDifference = intervention - baseline;
-  const absoluteMagnitude = Math.abs(absoluteDifference);
-  const relativeRisk = baseline === 0 ? null : intervention / baseline;
-  const relativeRiskReduction = relativeRisk === null ? null : 1 - relativeRisk;
-  const nntOrNnh = absoluteMagnitude === 0 ? null : Math.ceil(denominator / absoluteMagnitude);
-
-  const changeWord =
-    absoluteDifference === 0
-      ? 'keine Veränderung'
-      : absoluteDifference > 0
-        ? `${absoluteMagnitude} mehr`
-        : `${absoluteMagnitude} weniger`;
-
-  const label =
-    absoluteDifference === 0
-      ? `Es zeigt sich keine absolute Veränderung pro ${denominator} Personen.`
-      : `${changeWord} von ${denominator} Personen haben das Ereignis.`;
-
-  const nntOrNnhLabel =
-    nntOrNnh === null
-      ? null
-      : kind === 'harm' || absoluteDifference > 0
-        ? `NNH etwa ${nntOrNnh}`
-        : `NNT etwa ${nntOrNnh}`;
-
+  if (!denominators.includes(denominator) ||
+      ![baseline, intervention].every(n => Number.isInteger(n) && n >= 0 && n <= denominator)) {
+    throw new RangeError('Ungültige absolute Häufigkeiten.');
+  }
+  const difference = intervention - baseline;
+  const benefit = direction === 'wanted' ? difference > 0 : difference < 0;
   return {
-    absoluteDifference,
-    absoluteDifferenceLabel: label,
-    relativeRisk,
-    relativeRiskReduction,
-    nntOrNnh,
-    nntOrNnhLabel,
+    baseline, intervention, denominator,
+    absoluteDifference: difference,
+    relativeRisk: baseline === 0 ? null : intervention / baseline,
+    effect: difference === 0 ? 'equal' : benefit ? 'benefit' : 'harm',
+    nntOrNnh: difference === 0 ? null : Math.ceil(denominator / Math.abs(difference)),
   };
 }
 
-export function validateScenario(scenario: RiskScenario): RiskValidationResult {
-  const errors: string[] = [];
-
-  if (!scenario.event.trim()) {
-    errors.push('Bitte benennen Sie das Ereignis.');
-  }
-
-  if (!isRiskDenominator(scenario.denominator)) {
-    errors.push('Bitte nutzen Sie einen festen Nenner: 100, 1000 oder 10000.');
-  }
-
-  if (scenario.baselineEvents < 0 || scenario.interventionEvents < 0) {
-    errors.push('Ereigniszahlen duerfen nicht negativ sein.');
-  }
-
-  if (
-    scenario.baselineEvents > scenario.denominator ||
-    scenario.interventionEvents > scenario.denominator
-  ) {
-    errors.push('Ereigniszahlen duerfen nicht groesser sein als der Nenner.');
-  }
-
-  if (!scenario.timeframe.trim()) {
-    errors.push('Bitte geben Sie einen Zeitraum an, zum Beispiel "in 5 Jahren".');
-  }
-
-  if (!scenario.targetGroup.trim()) {
-    errors.push('Bitte beschreiben Sie die Zielgruppe.');
-  }
-
-  if (!scenario.source.title.trim()) {
-    errors.push('Bitte geben Sie eine Quelle an.');
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors,
-  };
+export function differenceText(delta: number) {
+  if (!delta) return 'Gleich häufig';
+  return `${formatCount(Math.abs(delta))} ${Math.abs(delta) === 1 ? 'Person' : 'Personen'} ${delta < 0 ? 'weniger' : 'mehr'}`;
 }
 
-export function validateNoRelativeOnlyInput(input: {
-  baselineEvents?: number | null;
-  interventionEvents?: number | null;
-  relativeRisk?: number | null;
-}): RiskValidationResult {
-  const hasAbsolute =
-    typeof input.baselineEvents === 'number' && typeof input.interventionEvents === 'number';
-  const hasRelativeOnly = !hasAbsolute && typeof input.relativeRisk === 'number';
-
-  return {
-    valid: !hasRelativeOnly,
-    errors: hasRelativeOnly
-      ? ['Relative Risiken duerfen nicht ohne absolute Ausgangszahlen genutzt werden.']
-      : [],
-  };
+export function percentagePoints({ absoluteDifference, denominator }: RiskMetrics) {
+  const magnitude = Math.abs(absoluteDifference) * 100 / denominator;
+  const sign = absoluteDifference < 0 ? '−' : absoluteDifference > 0 ? '+' : '';
+  return `${sign}${decimals.format(magnitude)} ${magnitude === 1 ? 'Prozentpunkt' : 'Prozentpunkte'}`;
 }
 
-export function buildPlainLanguageText(scenario: RiskScenario): string {
-  const baseline = formatNaturalFrequency(scenario.baselineEvents, scenario.denominator);
-  const intervention = formatNaturalFrequency(scenario.interventionEvents, scenario.denominator);
-  const metrics = calculateRiskMetrics(
-    scenario.baselineEvents,
-    scenario.interventionEvents,
-    scenario.denominator,
-  );
-
-  const tonePrefix =
-    scenario.tone === 'beruhigend'
-      ? 'Kurz gesagt: '
-      : scenario.tone === 'direkt'
-        ? 'Wichtig ist: '
-        : '';
-
-  return `${tonePrefix}Bei ${scenario.targetGroup} haben ohne die Massnahme ${baseline} ${scenario.event} ${scenario.timeframe}. Mit der Massnahme sind es ${intervention}. ${metrics.absoluteDifferenceLabel}`;
+export function relativeText({ relativeRisk, absoluteDifference, baseline }: RiskMetrics) {
+  if (relativeRisk === null) return 'Nicht berechenbar bei einem Ausgangsrisiko von 0.';
+  if (!absoluteDifference) return '1 (unverändert)';
+  const change = Math.abs(absoluteDifference) * 100 / baseline;
+  return `${ratios.format(relativeRisk)} (${decimals.format(change)} % ${absoluteDifference < 0 ? 'niedriger' : 'höher'})`;
 }
 
-export function buildTeachBackQuestion(scenario: RiskScenario): string {
-  return `Wie wuerden Sie in eigenen Worten beschreiben, was "${formatNaturalFrequency(
-    scenario.interventionEvents,
-    scenario.denominator,
-  )}" fuer Sie ${scenario.timeframe} bedeutet?`;
+export function clinicalText(metrics: RiskMetrics) {
+  if (metrics.nntOrNnh === null) return null;
+  const label = metrics.effect === 'benefit' ? 'NNTB' : 'NNTH';
+  return `${label} ≈ ${formatCount(metrics.nntOrNnh)}`;
 }
 
-export function buildMarkdownExport(scenario: RiskScenario): string {
-  const metrics = calculateRiskMetrics(
-    scenario.baselineEvents,
-    scenario.interventionEvents,
-    scenario.denominator,
-  );
-  const relativeLine =
-    scenario.showRelativeRisk && metrics.relativeRisk !== null
-      ? `\n- Relatives Risiko: ${(metrics.relativeRisk * 100).toFixed(0)} % des Ausgangsrisikos`
-      : '';
-
-  return `# ${scenario.event}
-
-**Zielgruppe:** ${scenario.targetGroup}
-**Zeitraum:** ${scenario.timeframe}
-
-## Absolute Zahlen
-- Ohne Massnahme: ${formatNaturalFrequency(scenario.baselineEvents, scenario.denominator)}
-- Mit Massnahme: ${formatNaturalFrequency(scenario.interventionEvents, scenario.denominator)}
-- Absolute Differenz: ${metrics.absoluteDifferenceLabel}${relativeLine}
-
-## Einfache Erklaerung
-${buildPlainLanguageText(scenario)}
-
-## Teach-Back
-${buildTeachBackQuestion(scenario)}
-
-## Quelle
-${scenario.source.title}${scenario.source.url ? `\n${scenario.source.url}` : ''}
-
-## Hinweis
-Keine aerztliche Beratung. Diese Darstellung ist nur eine Kommunikationshilfe.`;
+export type FieldErrors = Record<string, string>;
+function validateContext(context: RiskContext): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!denominators.includes(context.denominator)) errors.denominator = 'Ungültige Gruppengröße.';
+  if (!context.timeframe.trim()) errors.timeframe = 'Zeitraum angeben.';
+  if (!context.targetGroup.trim()) errors.targetGroup = 'Personengruppe angeben.';
+  if (!context.baselineLabel.trim()) errors.baselineLabel = 'Vergleichsgruppe benennen.';
+  if (!context.source.title.trim()) errors.source = 'Quelle angeben.';
+  return errors;
 }
 
-export function summarizeComparisonOption(option: RiskComparisonOption): RiskOutcome[] {
-  return option.outcomes.map((outcome) => ({
-    ...outcome,
-    baselineEvents: clampEvents(outcome.baselineEvents, outcome.denominator),
-    interventionEvents: clampEvents(outcome.interventionEvents, outcome.denominator),
-  }));
+function readCount(raw: string, context: RiskContext, errors: FieldErrors, field: string) {
+  const count = parseCount(raw, context.denominator);
+  if (count === null) errors[field] = `Ganze Zahl von 0 bis ${formatCount(context.denominator)} eingeben, nur Ziffern.`;
+  return count;
+}
+
+const keyOf = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de-DE');
+
+export function validateScenario(s: RiskScenario) {
+  const errors = validateContext(s);
+  if (!s.event.trim()) errors.event = 'Ereignis benennen.';
+  if (!s.interventionLabel.trim()) errors.interventionLabel = 'Zweite Gruppe benennen.';
+  else if (keyOf(s.interventionLabel) === keyOf(s.baselineLabel)) {
+    errors.interventionLabel = 'Gruppen unterschiedlich benennen.';
+  }
+  const base = readCount(s.baselineEvents, s, errors, 'baselineEvents');
+  const withTreatment = readCount(s.interventionEvents, s, errors, 'interventionEvents');
+  const metrics = base !== null && withTreatment !== null && !Object.keys(errors).length
+    ? calculateRiskMetrics(base, withTreatment, s.denominator, s.direction)
+    : null;
+  return { errors, metrics };
+}
+
+export function validateComparison(c: RiskComparison) {
+  const errors = validateContext(c);
+  const names = new Set([keyOf(c.baselineLabel)]);
+  if (c.options.length < 2) errors.options = 'Mindestens zwei Optionen angeben.';
+  for (const { id, name } of c.options) {
+    if (!name.trim()) errors[`name-${id}`] = 'Option benennen.';
+    else if (names.has(keyOf(name))) errors[`name-${id}`] = 'Gruppen unterschiedlich benennen.';
+    names.add(keyOf(name));
+  }
+  if (keyOf(c.outcomes.primary.event) === keyOf(c.outcomes.secondary.event)) {
+    errors.secondary = 'Zwei verschiedene Ereignisse angeben.';
+  }
+  const results = outcomeKeys.map(key => {
+    const row = c.outcomes[key];
+    if (!row.event.trim()) errors[key] = 'Ereignis benennen.';
+    const base = readCount(row.baselineEvents, c, errors, `base-${key}`);
+    const options = c.options.flatMap(option => {
+      const current = readCount(option.events[key], c, errors, `${key}-${option.id}`);
+      if (base === null || current === null || errors.denominator) return [];
+      return [{ id: option.id, name: option.name, metrics: calculateRiskMetrics(base, current, c.denominator, row.direction) }];
+    });
+    return { key, event: row.event, direction: row.direction, options };
+  });
+  return { errors, results: Object.keys(errors).length ? null : results };
 }

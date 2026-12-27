@@ -1,264 +1,161 @@
-import { Plus, RotateCcw } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import IconArray from '../components/IconArray';
-import { comparisonOptions } from '../data/demo';
-import { calculateRiskMetrics } from '../lib/riskMath';
-import type { RiskComparisonOption, RiskOutcome } from '../types/risk';
+import { Plus, Trash2 } from 'lucide-react';
+import FormField, { ContextFields, DirectionField, GroupSize } from '../components/FormField';
+import IconArray, { Legend } from '../components/IconArray';
+import { Context, Difference, Question, SourceNote } from '../components/Results';
+import Workspace, { type Draft } from '../components/Workspace';
+import ExportTools from '../components/ExportTools';
+import { clinicalText, differenceText, formatCount, validateComparison } from '../lib/riskMath';
+import { buildComparisonExport, clinicalCaveat, directionLabel, noBalance, preferenceQuestion } from '../lib/riskText';
+import { convertComparison } from '../lib/rescale';
+import { outcomeKeys, type OutcomeKey, type RiskComparison,
+  type RiskComparisonOption, type RiskOutcome } from '../types/risk';
 
-export default function CompareOptionsPage() {
-  const [options, setOptions] = useState<RiskComparisonOption[]>(comparisonOptions);
-  const flattened = useMemo(
-    () =>
-      options.flatMap((option) =>
-        option.outcomes.map((outcome) => ({
-          option,
-          outcome,
-          metrics: calculateRiskMetrics(
-            outcome.baselineEvents,
-            outcome.interventionEvents,
-            outcome.denominator,
-            outcome.kind,
-          ),
-        })),
-      ),
-    [options],
-  );
+export default function CompareOptionsPage({ draft }: { draft: Draft<RiskComparison> }) {
+  const { current: c, change, demo } = draft;
+  const { errors, results } = validateComparison(c);
+  const active = c.options.find(option => option.id === c.selectedId)?.id ?? c.options[0]?.id;
 
-  function updateOutcome(
-    optionId: string,
-    outcomeId: string,
-    key: 'baselineEvents' | 'interventionEvents',
-    value: string,
-  ) {
-    setOptions((current) =>
-      current.map((option) =>
-        option.id !== optionId
-          ? option
-          : {
-              ...option,
-              outcomes: option.outcomes.map((outcome) =>
-                outcome.id !== outcomeId ? outcome : { ...outcome, [key]: Number(value) },
-              ),
-            },
-      ),
-    );
+  function editOutcome(key: OutcomeKey, update: Partial<RiskOutcome>) {
+    change({ outcomes: { ...c.outcomes, [key]: { ...c.outcomes[key], ...update } } });
+  }
+
+  function editOption(id: number, patch: Partial<RiskComparisonOption>) {
+    change({ options: c.options.map(option => option.id === id ? { ...option, ...patch } : option) });
   }
 
   function addOption() {
-    const id = `option-${options.length + 1}`;
-    setOptions((current) => [
-      ...current,
-      {
-        id,
-        name: `Option ${String.fromCharCode(65 + current.length)}`,
-        description: 'Neue Demo-Option',
-        outcomes: [
-          {
-            id: 'benefit',
-            label: 'gewünschtes Ereignis verhindern',
-            kind: 'benefit',
-            baselineEvents: 12,
-            interventionEvents: 9,
-            denominator: 100,
-            timeframe: 'in 5 Jahren',
-          },
-          {
-            id: 'harm',
-            label: 'zusätzliche Nebenwirkung',
-            kind: 'harm',
-            baselineEvents: 2,
-            interventionEvents: 4,
-            denominator: 100,
-            timeframe: 'in 5 Jahren',
-          },
-        ],
-      },
-    ]);
+    const id = Math.max(...c.options.map(option => option.id)) + 1;
+    change({
+      options: [...c.options, { id, name: `Option ${id}`, events: { primary: '', secondary: '' } }],
+      selectedId: id,
+    });
   }
 
-  return (
-    <div className="space-y-6">
-      <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="section-title">Optionen vergleichen</h1>
-          <p className="mt-3 max-w-3xl leading-7 text-slate-600">
-            Vergleichen Sie mehrere Optionen mit getrennten Nutzen- und Schadensendpunkten. Die
-            Demo-Zahlen sind editierbar und dienen nur als Kommunikationsbeispiel.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button className="btn-secondary" type="button" onClick={() => setOptions(comparisonOptions)}>
-            <RotateCcw size={18} aria-hidden="true" />
-            Demo zurücksetzen
-          </button>
-          <button className="btn-primary" type="button" onClick={addOption}>
-            <Plus size={18} aria-hidden="true" />
-            Option hinzufügen
-          </button>
-        </div>
-      </section>
+  function removeOption(id: number) {
+    const options = c.options.filter(option => option.id !== id);
+    if (options.length >= 2) change({ options, selectedId: active === id ? options[0]!.id : active });
+  }
 
-      <section className="panel overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="min-w-full border-collapse text-left text-sm">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th className="border-b border-line px-4 py-3 font-semibold">Option</th>
-                <th className="border-b border-line px-4 py-3 font-semibold">Endpunkt</th>
-                <th className="border-b border-line px-4 py-3 font-semibold">Art</th>
-                <th className="border-b border-line px-4 py-3 font-semibold">Baseline</th>
-                <th className="border-b border-line px-4 py-3 font-semibold">Intervention</th>
-                <th className="border-b border-line px-4 py-3 font-semibold">Differenz</th>
-                <th className="border-b border-line px-4 py-3 font-semibold">NNT/NNH</th>
-              </tr>
-            </thead>
-            <tbody>
-              {flattened.map(({ option, outcome, metrics }) => (
-                <tr
-                  key={`${option.id}-${outcome.id}`}
-                  className={outcome.kind === 'harm' && metrics.absoluteDifference > 0 ? 'bg-rose-50' : 'bg-white'}
-                >
-                  <td className="border-b border-line px-4 py-3 align-top">
-                    <div className="font-semibold text-ink">{option.name}</div>
-                    <div className="mt-1 max-w-xs text-xs leading-5 text-muted">{option.description}</div>
-                  </td>
-                  <td className="border-b border-line px-4 py-3 align-top">{outcome.label}</td>
-                  <td className="border-b border-line px-4 py-3 align-top">
-                    <span
-                      className={`rounded-md px-2 py-1 text-xs font-semibold ${
-                        outcome.kind === 'harm'
-                          ? 'bg-rose-100 text-rose-700'
-                          : 'bg-teal-100 text-teal-700'
-                      }`}
-                    >
-                      {outcome.kind === 'harm' ? 'Schaden' : 'Nutzen'}
-                    </span>
-                  </td>
-                  <td className="border-b border-line px-4 py-3 align-top">
-                    <RiskNumberInput
-                      value={outcome.baselineEvents}
-                      outcome={outcome}
-                      onChange={(value) => updateOutcome(option.id, outcome.id, 'baselineEvents', value)}
-                    />
-                  </td>
-                  <td className="border-b border-line px-4 py-3 align-top">
-                    <RiskNumberInput
-                      value={outcome.interventionEvents}
-                      outcome={outcome}
-                      onChange={(value) =>
-                        updateOutcome(option.id, outcome.id, 'interventionEvents', value)
-                      }
-                    />
-                  </td>
-                  <td className="border-b border-line px-4 py-3 align-top font-medium">
-                    {metrics.absoluteDifferenceLabel}
-                  </td>
-                  <td className="border-b border-line px-4 py-3 align-top">
-                    {metrics.nntOrNnhLabel ?? 'Keine Differenz'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="grid gap-5 xl:grid-cols-2">
-        {options.map((option) => (
-          <article key={option.id} className="panel panel-pad space-y-4">
-            <div>
-              <h2 className="text-xl font-semibold text-ink">{option.name}</h2>
-              <p className="mt-2 text-sm leading-6 text-muted">{option.description}</p>
+  const editor = (
+    <>
+      <GroupSize value={c} convert={convertComparison} change={change} />
+      <FormField label="Gemeinsame Vergleichsgruppe" value={c.baselineLabel} error={errors.baselineLabel}
+        onChange={baselineLabel => change({ baselineLabel })} />
+      {outcomeKeys.map((key, index) => {
+        const row = c.outcomes[key];
+        return (
+          <fieldset className="outcome-editor" key={key}>
+            <legend>Ereignis {index + 1} · {c.baselineLabel.trim() || 'Vergleichsgruppe'}</legend>
+            <div className="event-fields">
+              <FormField label="Bezeichnung" value={row.event} error={errors[key]}
+                placeholder={index ? 'z. B. Übelkeit' : 'z. B. Krankenhausaufnahme'}
+                onChange={event => editOutcome(key, { event })} />
+              <FormField label="Anzahl" count value={row.baselineEvents} error={errors[`base-${key}`]}
+                onChange={baselineEvents => editOutcome(key, { baselineEvents })} />
             </div>
-            {option.outcomes.map((outcome) => {
-              const metrics = calculateRiskMetrics(
-                outcome.baselineEvents,
-                outcome.interventionEvents,
-                outcome.denominator,
-                outcome.kind,
-              );
+            <DirectionField value={row.direction} onChange={direction => editOutcome(key, { direction })} />
+          </fieldset>
+        );
+      })}
+      {c.options.map((option, index) => (
+        <fieldset key={option.id} className="outcome-editor">
+          <legend>Option {index + 1}</legend>
+          <div className="option-title">
+            <FormField label="Name" value={option.name} error={errors[`name-${option.id}`]}
+              onChange={name => editOption(option.id, { name })} />
+            {c.options.length > 2 && (
+              <button type="button" className="icon-btn" title="Option entfernen" aria-label={`Option ${index + 1} entfernen`}
+                onClick={() => removeOption(option.id)}>
+                <Trash2 />
+              </button>
+            )}
+          </div>
+          <div className="count-fields">
+            {outcomeKeys.map((key, i) => (
+              <FormField key={key} label={c.outcomes[key].event.trim() || `Ereignis ${i + 1}`}
+                count value={option.events[key]} error={errors[`${key}-${option.id}`]}
+                onChange={value => editOption(option.id, { events: { ...option.events, [key]: value } })} />
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <button type="button" className="btn outline-btn" onClick={addOption}><Plus />Option hinzufügen</button>
+      <ContextFields value={c} change={change} demo={demo} errors={errors} />
+      <label className="check"><input type="checkbox" checked={c.showClinical}
+        onChange={e => change({ showClinical: e.target.checked })} />NNT für Nutzen und Schaden ergänzen</label>
+    </>
+  );
+
+  return (
+    <Workspace title="Optionen vergleichen" draft={draft} editor={editor} errors={errors}
+      intro="Welche Vorteile und Nachteile haben die Optionen gegenüber derselben Vergleichsgruppe?">
+      {results && (
+        <>
+          <h2>Nutzen und Schaden</h2>
+          <Context value={c} />
+          <div className="summary">
+            <table>
+              <caption>Personen mit Ereignis je {formatCount(c.denominator)} · {c.timeframe}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Gruppe</th>
+                  {results.map(row => <th key={row.key} scope="col">
+                    {row.event} <small className="direction">{directionLabel(row.direction)}</small>
+                  </th>)}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">{c.baselineLabel}</th>
+                  {results.map(row => <td key={row.key}>{formatCount(row.options[0]!.metrics.baseline)}</td>)}
+                </tr>
+                {c.options.map((option, i) => (
+                  <tr key={option.id}>
+                    <th scope="row">{option.name}</th>
+                    {results.map(row => {
+                      const m = row.options[i]!.metrics;
+                      return (
+                        <td key={row.key}>
+                          {formatCount(m.intervention)}{' '}
+                          <span className={m.effect}>{differenceText(m.absoluteDifference)}</span>
+                          {c.showClinical && clinicalText(m) && <small> {clinicalText(m)}</small>}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted text-sm">{noBalance}</p>
+          {c.showClinical && <p className="muted text-sm">{clinicalCaveat}</p>}
+          <div className="option-picker no-print" role="group" aria-label="Grafik für">
+            {c.options.map(option => (
+              <button type="button" key={option.id} aria-pressed={option.id === active}
+                onClick={() => change({ selectedId: option.id })}>{option.name}</button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            {results.map(row => {
+              const { name, metrics: m } = row.options.find(option => option.id === active)!;
               return (
-                <div key={outcome.id} className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-semibold text-slate-800">{outcome.label}</h3>
-                    <span className="text-sm text-muted">{outcome.timeframe}</span>
+                <section key={row.key} className="outcome-result">
+                  <h3>{row.event} <small className="direction">{directionLabel(row.direction)}</small></h3>
+                  <div className="pair">
+                    <IconArray label={c.baselineLabel} events={m.baseline} denominator={c.denominator} />
+                    <IconArray label={name} events={m.intervention} denominator={c.denominator} />
                   </div>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <IconArray label="Baseline" events={outcome.baselineEvents} denominator={outcome.denominator} />
-                    <IconArray
-                      label="Intervention"
-                      events={outcome.interventionEvents}
-                      denominator={outcome.denominator}
-                      tone={outcome.kind === 'harm' ? 'harm' : 'benefit'}
-                    />
-                  </div>
-                  <p
-                    className={`rounded-lg p-3 text-sm font-semibold ${
-                      outcome.kind === 'harm' && metrics.absoluteDifference > 0
-                        ? 'bg-rose-100 text-rose-800'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {metrics.absoluteDifferenceLabel}
-                  </p>
-                </div>
+                  <Legend denominator={c.denominator} />
+                  <Difference metrics={m} />
+                </section>
               );
             })}
-          </article>
-        ))}
-      </section>
-
-      <section className="panel panel-pad">
-        <h2 className="text-xl font-semibold text-ink">Zusammenfassung</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {options.map((option) => (
-            <div key={option.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-semibold text-ink">{option.name}</h3>
-              <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-700">
-                {option.outcomes.map((outcome) => {
-                  const metrics = calculateRiskMetrics(
-                    outcome.baselineEvents,
-                    outcome.interventionEvents,
-                    outcome.denominator,
-                    outcome.kind,
-                  );
-                  return (
-                    <li key={outcome.id}>
-                      <span className="font-medium">{outcome.label}:</span>{' '}
-                      {metrics.absoluteDifferenceLabel}{' '}
-                      {metrics.nntOrNnhLabel ? `(${metrics.nntOrNnhLabel})` : ''}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function RiskNumberInput({
-  value,
-  outcome,
-  onChange,
-}: {
-  value: number;
-  outcome: RiskOutcome;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="flex min-w-32 items-center gap-2">
-      <input
-        className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
-        min={0}
-        max={outcome.denominator}
-        type="number"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <span className="text-xs text-muted">von {outcome.denominator}</span>
-    </label>
+          </div>
+          <Question text={preferenceQuestion} />
+          <SourceNote value={c} />
+          <ExportTools markdown={buildComparisonExport(c)} name="vergleich" />
+        </>
+      )}
+    </Workspace>
   );
 }

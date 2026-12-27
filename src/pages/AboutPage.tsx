@@ -1,41 +1,62 @@
+import ExternalLink from '../components/ExternalLink';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router';
+
 export default function AboutPage() {
   return (
-    <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-      <section className="panel panel-pad h-fit">
-        <h1 className="section-title">Ueber von100</h1>
-        <p className="mt-4 text-lg leading-8 text-slate-600">
-          von100 ist eine Open-Source-Webapp für Praxisteams, die Nutzen, Risiken und
-          Nebenwirkungen im Gespräch klarer darstellen wollen.
-        </p>
-      </section>
-
-      <section className="space-y-5">
-        <article className="panel panel-pad">
-          <h2 className="text-xl font-semibold text-ink">Zweck</h2>
-          <p className="mt-3 leading-7 text-slate-600">
-            Die App ist eine Kommunikationshilfe. Sie ersetzt keine Leitlinie, keine klinische
-            Entscheidung und keine individuelle ärztliche Beratung. Nutzer:innen müssen die
-            eingegebenen Daten selbst fachlich prüfen.
-          </p>
-        </article>
-
-        <article className="panel panel-pad">
-          <h2 className="text-xl font-semibold text-ink">Dank</h2>
-          <p className="mt-3 leading-7 text-slate-600">
-            Danke an Leitlinien-Autor:innen, Methodiker:innen, Evidence-Review-Teams und
-            Primärforscher:innen, die Nutzen und Schaden medizinischer Maßnahmen transparent
-            dokumentieren. von100 soll diese Arbeit im Sprechzimmer besser nutzbar machen.
-          </p>
-        </article>
-
-        <article className="rounded-lg border border-amber-300 bg-amber-50 p-5">
-          <h2 className="text-xl font-semibold text-amber-950">Disclaimer</h2>
-          <p className="mt-3 leading-7 text-amber-900">
-            Keine ärztliche Beratung; nur Kommunikationshilfe. Die Demo-Daten sind nicht für
-            Therapieentscheidungen geeignet.
-          </p>
-        </article>
-      </section>
-    </div>
+    <article className="wrap reading">
+      <h1>Über von100</h1>
+      <p className="lead">Wie groß ist der Unterschied für Menschen wie mich? von100 hilft,
+        diese Frage in der hausärztlichen und internistischen Sprechstunde gemeinsam zu besprechen.</p>
+      <div className="reading-grid">
+        <div>
+          <section>
+            <h2>Was von100 kann</h2>
+            <p>Du bringst die Zahlen aus einer Studie oder Leitlinie mit. von100 stellt sie für gleich große
+              Gruppen dar. So werden mögliche Vorteile und Nachteile einer Behandlung nebeneinander sichtbar.</p>
+            <p>Die veränderbaren Beispiele sind erfunden. Das <Link to="/evidence?thema=studie">Studienbeispiel zu ASS</Link> ist
+              davon getrennt und verweist auf die Originalarbeit.</p>
+          </section>
+          <section>
+            <h2>Was mit deinen Daten passiert</h2>
+            <p>Die Berechnung erfolgt im Browser. Beim Wechsel zwischen den Seiten innerhalb der App bleiben
+              deine Angaben im Arbeitsspeicher. von100 speichert keine Entwürfe dauerhaft und überträgt
+              deine Eingaben nicht an einen Server. Beim Neuladen beginnt die App wieder mit Beispielen.</p>
+            <p>Bitte gib keine personenbezogenen Daten ein. Kopierte Texte, Ausdrucke und heruntergeladene
+              Dateien können auch nach dem Schließen des Fensters erhalten bleiben.</p>
+            <p>Die öffentliche Version liegt bei <ExternalLink href="https://docs.github.com/de/pages/getting-started-with-github-pages/what-is-github-pages">GitHub Pages</ExternalLink>.
+              Beim Aufruf erhält der Anbieter unter anderem die IP-Adresse. Für externe Links gelten die
+              Datenschutzangaben der jeweiligen Anbieter.</p>
+          </section>
+          <section>
+            <h2>Offenes Projekt</h2>
+            <p>Der Quellcode steht unter der MIT-Lizenz. Bei der Entwicklung und Illustration kam KI zum Einsatz.
+              Danke an die Menschen, die Studien, Leitlinien und verständliche Gesundheitsinformationen erarbeiten.</p>
+            <p className="sources">
+              <ExternalLink href="https://github.com/bummsgeordy/von100">Quellcode auf GitHub <ArrowUpRight /></ExternalLink>
+              <ExternalLink href="https://github.com/bummsgeordy/von100/issues">Fehler melden <ArrowUpRight /></ExternalLink>
+            </p>
+          </section>
+        </div>
+        <aside>
+          <section className="reading-note">
+            <h2>Grenzen der Anwendung</h2>
+            <p><strong>Keine ärztliche Beratung. Nur eine Kommunikationshilfe.</strong></p>
+            <p>Der Prototyp ist nicht klinisch validiert. Er berechnet kein persönliches Risiko,
+              prüft keine Quellen und gibt keine Therapieempfehlung.</p>
+            <Link to="/evidence">Wissen & Quellen <ArrowRight /></Link>
+          </section>
+          <section>
+            <h2>Weitere Projekte</h2>
+            <ul className="portals">
+              <li><ExternalLink href="https://engert.me/">engert.me <ArrowUpRight /></ExternalLink><span>Alle Projekte</span></li>
+              <li><ExternalLink href="https://likelihood.engert.me/">LikelihoodMD <ArrowUpRight /></ExternalLink><span>Diagnostik</span></li>
+              <li><ExternalLink href="https://foodie.engert.me/">Foodie <ArrowUpRight /></ExternalLink><span>Ernährung</span></li>
+              <li><ExternalLink href="https://naehrstoffatlas.engert.me/">Nährstoffatlas <ArrowUpRight /></ExternalLink><span>Nährwerte</span></li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+    </article>
   );
 }

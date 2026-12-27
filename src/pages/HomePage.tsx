@@ -1,70 +1,76 @@
-import { ArrowRight, GitCompareArrows, HeartPulse, Library } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import IconArray from '../components/IconArray';
+import { ArrowRight, BookOpen, Columns2, Scale } from 'lucide-react';
+import { Link } from 'react-router';
+import illustration from '../assets/sprechzimmer.webp';
+import IconArray, { Legend } from '../components/IconArray';
+import { example } from '../data/demo';
+import { validateScenario } from '../lib/riskMath';
 
-export default function HomePage() {
+interface Props {
+  base: number;
+  setBase: (base: number) => void;
+  onExample: () => void;
+  resumeRisk?: () => void;
+  resumeComparison?: () => void;
+}
+
+export default function HomePage({ base, setBase, onExample, resumeRisk, resumeComparison }: Props) {
+  const sample = example(base);
+  const { metrics } = validateScenario(sample);
+  if (!metrics) return null;
+  const difference = Math.abs(metrics.absoluteDifference);
   return (
-    <div className="space-y-8">
-      <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        <div className="space-y-6">
-          <div className="space-y-4">
-            <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-700">
-              Let&apos;s talk about risk
-            </p>
-            <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-normal text-ink md:text-5xl">
-              Risiken so erklären, dass sie im Sprechzimmer nutzbar werden.
-            </h1>
-            <p className="max-w-2xl text-lg leading-8 text-slate-600">
-              von100 hilft Praxisteams, Nutzen und Nebenwirkungen mit absoluten Zahlen,
-              natürlichen Häufigkeiten und klaren Zeiträumen zu besprechen. Baseline und
-              Intervention bleiben getrennt, relative Angaben sind nur Zusatzinformation.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link className="btn-primary" to="/risk-builder">
-              <HeartPulse size={18} aria-hidden="true" />
-              Risiko erklären
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
-            <Link className="btn-secondary" to="/compare">
-              <GitCompareArrows size={18} aria-hidden="true" />
-              Optionen vergleichen
-            </Link>
+    <>
+      {(resumeRisk || resumeComparison) && (
+        <nav className="wrap resume" aria-label="Eigene Eingaben">
+          <strong>In diesem Tab fortsetzen</strong>
+          {resumeRisk && <Link className="text-link" to="/risk-builder" onClick={resumeRisk}>Eigene Risikozahlen <ArrowRight /></Link>}
+          {resumeComparison && <Link className="text-link" to="/compare" onClick={resumeComparison}>Eigener Vergleich <ArrowRight /></Link>}
+        </nav>
+      )}
+      <section className="wrap welcome">
+        <div>
+          <h1>Was bedeutet „30&nbsp;% weniger Risiko“?</h1>
+          <p>Im Beispiel sind es {metrics.intervention} statt {base} von 100 Menschen. Mit von100 kannst du im Arztgespräch zeigen, was eine Behandlung verändert.</p>
+          <div className="actions">
+            <Link className="btn primary-btn" to="/risk-builder">Risiko erklären <ArrowRight /></Link>
+            <Link className="btn outline-btn" to="/compare"><Columns2 />Optionen vergleichen</Link>
           </div>
         </div>
-
-        <div className="panel panel-pad space-y-4">
-          <div className="flex items-start gap-3">
-            <span className="rounded-md bg-brand-50 p-2 text-brand-700">
-              <Library size={20} aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-lg font-semibold text-ink">Demo: absolute Darstellung</h2>
-              <p className="text-sm leading-6 text-muted">
-                Gleicher Nenner, gleicher Zeitraum, sichtbar getrennte Vergleichsgruppen.
-              </p>
+        <img src={illustration} width="1260" height="516" alt="Arzt und Patientin besprechen gemeinsam eine Grafik." />
+      </section>
+      <section className="example-band" aria-labelledby="sample-title">
+        <div className="wrap example-layout">
+          <div className="example-copy">
+            <h2 id="sample-title">Wie viele müssen ins Krankenhaus?</h2>
+            <p>Wir zählen in jeder Gruppe, wer innerhalb von fünf Jahren mindestens einmal ins Krankenhaus muss. Die Zahlen sind erfunden.</p>
+            <fieldset>
+              <legend>Ohne Behandlung betroffen</legend>
+              <div className="segments">
+                {[10, 20, 40].map(n => (
+                  <button type="button" key={n} aria-pressed={base === n}
+                    onClick={() => setBase(n)}>{n} von 100</button>
+                ))}
+              </div>
+            </fieldset>
+            <div className="takeaway" aria-live="polite" aria-atomic="true">
+              <strong>{difference} von 100 Personen weniger</strong>
+              <p>30&nbsp;% von {base} sind {difference}. Wie groß der Unterschied ist, hängt vom Ausgangsrisiko ab.</p>
             </div>
+            <Link className="text-link" to="/risk-builder" onClick={onExample}>Beispiel anpassen <ArrowRight /></Link>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-            <IconArray label="Ohne Maßnahme" events={12} denominator={100} tone="neutral" />
-            <IconArray label="Mit Maßnahme" events={8} denominator={100} tone="benefit" />
+          <div className="example-visual">
+            <div className="pair">
+              <IconArray label={sample.baselineLabel} events={base} denominator={100} />
+              <IconArray label={sample.interventionLabel} events={metrics.intervention} denominator={100} />
+            </div>
+            <Legend denominator={100} />
           </div>
         </div>
       </section>
-
-      <section className="grid gap-4 md:grid-cols-3">
-        {[
-          ['Absolute Zahlen zuerst', 'Zeigt x von y Personen statt isolierter Prozentwerte.'],
-          ['Zeit immer nennen', 'Macht klar, ob ein Risiko in Monaten, Jahren oder lebenslang gilt.'],
-          ['Weniger Informationslast', 'Fokussiert auf das, was für die Entscheidung wesentlich ist.'],
-        ].map(([title, body]) => (
-          <article key={title} className="panel panel-pad">
-            <h2 className="text-lg font-semibold text-ink">{title}</h2>
-            <p className="mt-2 leading-7 text-slate-600">{body}</p>
-          </article>
-        ))}
-      </section>
-    </div>
+      <nav className="wrap next-links" aria-label="Vertiefen">
+        <Link to="/evidence?thema=studie"><Scale /><span>Nutzen und Schaden abwägen<small>Ein Beispiel aus der Diabetesforschung</small></span><ArrowRight /></Link>
+        <Link to="/evidence"><BookOpen /><span>Was sagen die Zahlen aus?<small>Begriffe, Rechenwege und Quellen</small></span><ArrowRight /></Link>
+      </nav>
+    </>
   );
 }

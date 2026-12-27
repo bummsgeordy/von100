@@ -2,123 +2,82 @@
 
 **Let’s talk about risk**
 
-von100 ist eine client-only Open-Source-Webapp fuer Hausarztpraxen und internistische Praxen.
-Sie hilft, absolute Risiken, Nutzen und Nebenwirkungen als natuerliche Haeufigkeiten zu
-erklaeren: zum Beispiel "8 von 100 Personen in 5 Jahren".
+Wie viel sind „30 % weniger Risiko“? Bei 10 von 100 Menschen sind es 3 weniger, bei 40 von 100 schon 12. von100 macht diesen Unterschied im hausärztlichen und internistischen Gespräch sichtbar.
 
-Die App ersetzt keine aerztliche Beratung. Sie ist eine Kommunikationshilfe.
+[Zur öffentlichen App](https://bummsgeordy.github.io/von100/) · [Rechenwege und Belege](docs/evidenz.md) · [MIT-Lizenz](LICENSE)
 
-## Features im MVP
+**Keine ärztliche Beratung. Nur eine Kommunikationshilfe.** Der Prototyp ist nicht klinisch validiert. Er stellt Gruppenwerte dar, berechnet kein individuelles Risiko und empfiehlt keine Behandlung.
 
-- HomePage mit kurzer Einordnung und Einstieg in die Kernworkflows
-- RiskBuilderPage mit Formular, Validierung, einfachem Text, absoluter Differenz, Icon-Arrays,
-  Teach-Back-Frage und Markdown-Export
-- CompareOptionsPage mit zwei oder mehr editierbaren Optionen, Nutzen- und Schadensendpunkten,
-  Tabelle, Icon-Arrays und optionalem NNT/NNH
-- EvidencePage mit Regeln und Links zu frei zugaenglichen Quellen
-- AboutPage mit Zweck, Dank und Disclaimer
-- GitHub Pages Deployment per GitHub Actions
+## Im Gespräch
 
-## Installation
+1. **Risiko erklären** zeigt ein Ereignis für zwei vergleichbare Gruppen im selben Zeitraum. Beispiel auf der Startseite verändern oder direkt eigene Zahlen eintragen.
+2. **Optionen vergleichen** stellt mindestens zwei Möglichkeiten derselben Vergleichsgruppe gegenüber. Die Tabelle zeigt beide Ereignisse für alle Gruppen. Die Grafiken zeigen jeweils eine Option gegen den gemeinsamen Ausgangswert.
+3. **Gesprächsansicht** blendet das Formular aus. Die Grafiken lassen sich dort abschalten, ohne die absoluten Häufigkeiten zu verlieren. Mit „Zur Eingabe“ oder der Escape-Taste geht es zurück. Die Ergebnisansicht bietet Drucken, Kopieren und eine Markdown-Datei an.
+4. **Wissen & Quellen** erklärt die Begriffe und zeigt ein festes [Studienbeispiel zu ASS bei Diabetes](docs/evidenz.md#studienbeispiel-ascend). Alle veränderbaren Beispiele sind erfunden und keine Therapiedaten.
 
-```bash
+### Eigene Zahlen
+
+- Zähle pro Ereignis, wie viele Menschen es mindestens einmal erleben. Keine Anzahl wiederholter Vorfälle, keine Raten pro Personenjahr, keine Risikoverhältnisse in die Zahlenfelder eintragen.
+- Wähle 100, 1.000 oder 10.000 Personen pro Gruppe. Die Gruppengröße ist eine gemeinsame Bezugsgröße, nicht die tatsächliche Stichprobengröße einer Studie. Beim Wechsel werden alle Angaben nur dann umgerechnet, wenn keine Rundung nötig ist.
+- Gib das Ereignis, seine Richtung (erwünscht oder unerwünscht), die Gruppen, den Zeitraum und die Quelle an. Eine alleinstehende HTTPS-Adresse im Quellenfeld wird als Link ausgegeben. Für Grenzen, Konfidenzintervalle oder Annahmen gibt es ein separates Hinweisfeld. Fehlende Angaben zählen nicht als Null.
+- Ungleiche Ausgangsrisiken oder verschiedene Beobachtungszeiten machen einen Vergleich problematisch. Das kann die App nicht selbst erkennen. Bei unterschiedlichen Studien ist eine Rangfolge aus nebeneinandergestellten Zahlen nicht zulässig.
+
+**Datenschutz.** Nur Gruppenwerte eingeben, keine personenbezogenen Daten. Beispiel und eigene Eingaben bleiben beim internen Seitenwechsel getrennt im Arbeitsspeicher. Beim Neuladen startet die App mit Beispielen. Kein Backend, keine dauerhafte Szenariospeicherung und keine Nutzungsanalyse durch die App. Exporte, Zwischenablage und Ausdrucke bleiben in deiner Verantwortung. Beim Aufruf der öffentlichen Seite verarbeitet [GitHub Pages](https://docs.github.com/de/pages/getting-started-with-github-pages/what-is-github-pages) Verbindungsdaten einschließlich IP-Adresse.
+
+## Lokal starten
+
+Du brauchst [Node.js mit npm](https://nodejs.org/), am besten eine aktuelle LTS-Version. Unterstützte Versionen gemäß [package.json](package.json) sind Node 22 ab 22.22.2, Node 24 ab 24.15.0 oder Node ab 26.
+
+**macOS.** Im Finder auf [von100 starten.command](von100%20starten.command) doppelklicken. Das Skript prüft die Voraussetzungen, installiert bei Bedarf die festgelegten Paketversionen und öffnet die App im Browser. Bei der ersten Installation wird Internet benötigt. Das Terminal geöffnet lassen. Mit `Ctrl+C` beenden. Ist Port 5173 belegt, wählt Vite einen freien Port und gibt die Adresse aus.
+
+**Alternativ im Projektordner**
+
+```sh
 npm install
 npm run dev
 ```
 
-## Lokal auf macOS starten
+Danach [localhost:5173/von100/](http://localhost:5173/von100/) bzw. die vom Terminal ausgegebene Adresse aufrufen. Der Server im Startskript lauscht nur lokal.
 
-Am einfachsten per Doppelklick auf:
+## Entwicklung
 
-```text
-von100 starten.command
-```
+React, React Router, TypeScript, Vite, Tailwind CSS und Lucide. Die Rechenfunktionen liegen in [src/lib](src/lib), die Testdaten in [src/data/demo.ts](src/data/demo.ts). Das feste Studienbeispiel ist vom Editor getrennt. Das [Bild der Sprechstunde](docs/illustration.md) und alle Symbole werden lokal ausgeliefert.
 
-Das Skript prueft Node.js/npm, installiert fehlende Abhaengigkeiten bei Bedarf und oeffnet:
-
-```text
-http://127.0.0.1:5173/von100/
-```
-
-Der lokale Server laeuft, solange das Terminalfenster offen ist. Zum Beenden `Ctrl+C`
-druecken oder das Fenster schliessen.
-
-Build und Tests:
-
-```bash
+```sh
+npm ci
 npm run test
 npm run build
+npm run preview
 ```
 
-## Deployment auf GitHub Pages
+`npm ci` stellt die Versionen aus `package-lock.json` wieder her. Vitest prüft Rechenwege, Eingabefehler, Bedienabläufe, Exporte und die Studienzahlen. axe-core prüft mit jsdom die Seitenstruktur, Beschriftungen und ARIA. Das ersetzt keine Sichtprüfung oder Tests mit Hilfstechnologien. Der Build prüft TypeScript und erzeugt `dist/`. Die Vorschau läuft üblicherweise unter [localhost:4173/von100/](http://localhost:4173/von100/).
 
-Die Vite-Basis ist in `vite.config.ts` auf `/von100/` gesetzt. Der Workflow
-`.github/workflows/deploy.yml` baut bei Push auf `main` und deployed `dist` nach GitHub Pages.
+## Veröffentlichen
 
-Wichtig in GitHub: Unter **Settings -> Pages -> Build and deployment** muss als Source
-**GitHub Actions** ausgewaehlt sein. Sonst kann `actions/deploy-pages` mit einem 404 beim
-Erstellen des Deployments abbrechen.
+1. In GitHub Desktop das lokale Repository `von100` öffnen und die Änderungen prüfen. Die Datei `package-lock.json` gehört dazu, `node_modules/` und `dist/` nicht.
+2. Auf GitHub unter **Settings → Pages → Build and deployment → Source** einmalig **GitHub Actions** wählen. Die [GitHub-Anleitung](https://docs.github.com/de/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) erklärt die Voraussetzungen. Bei einem Fehler 404 im Veröffentlichungsschritt trotz erfolgreichem Build zuerst diese Einstellung, die Verfügbarkeit für das Repository und die Berechtigungen prüfen.
+3. Änderungen auf `main` einchecken und mit **Push origin** übertragen. [Der Workflow](.github/workflows/deploy.yml) installiert die Pakete, testet, baut und veröffentlicht ausschließlich `dist/`. Den Erfolg unter **Actions** und anschließend im Browser prüfen.
 
-Wenn das Repository anders heisst, muss `base` in `vite.config.ts` angepasst werden.
+Die Basis in [vite.config.ts](vite.config.ts) ist `/von100/`. Die Navigation nutzt URL-Fragmente wie `#/risk-builder`. Direkte Aufrufe und Neuladen funktionieren ohne serverseitige Umleitung. Bei anderem Repositorynamen oder einer eigenen Domain auch Basis, Startskript und Links anpassen.
 
 ## Kommunikationsprinzipien
 
-1. **Absolute statt relative Risiken.** Relative Angaben koennen gross wirken, obwohl die
-   absolute Veraenderung klein ist. Deshalb zeigt von100 zuerst Ausgangsrisiko und
-   Interventionsrisiko.
-2. **Natuerliche Haeufigkeiten.** "3 von 100" ist im Gespraech oft leichter zu verstehen als
-   "3 %". Beim Vergleichen bleibt der Nenner gleich.
-3. **Icon-Arrays.** Piktogramme zeigen Betroffene und Nicht-Betroffene in derselben
-   Grundgesamtheit.
-4. **Plain Language.** Kurze Saetze, konkrete Woerter, keine isolierten Fachbegriffe.
-5. **Zeitangabe und Zielgruppe.** Jede Zahl braucht einen Zeitraum und eine Population.
-6. **Baseline vs. Intervention.** Das Ausgangsrisiko und die Veraenderung durch eine Massnahme
-   werden getrennt dargestellt.
-7. **Informationsmenge begrenzen.** Im MVP stehen wenige wesentliche Endpunkte im Vordergrund;
-   Tabellen helfen bei mehreren Optionen.
+1. **Absolute Zahlen zuerst.** Ausgangsrisiko, Risiko mit Maßnahme und absolute Differenz getrennt angeben. Relative Werte nur ergänzend. [NICE NG197, 1.4.5–1.4.11](https://www.nice.org.uk/guidance/ng197/resources/shared-decision-making.pdf-66142087186885#page=15) und [Gute Praxis Gesundheitsinformation, 5.6](https://www.ebm-netzwerk.de/de/medien/pdf/gpgi_2_20160721.pdf#page=13).
+2. **Gleicher Nenner.** „7 von 100“ und „10 von 100“ sind direkt vergleichbar. Unterschiedliche Menschen bevorzugen unterschiedliche Zahlenformate. [NICE, Evidenzbericht D](https://www.ncbi.nlm.nih.gov/books/NBK572436/).
+3. **Bild und Text kombinieren.** Betroffene und Nichtbetroffene zusammen zeigen. Bei 100 steht eine Figur, bei größeren Gruppen ein Punkt für eine Person. [Zikmund-Fisher et al., 2025](https://journals.sagepub.com/doi/full/10.1177/0272989X251346811) und [Wang et al., 2026](https://www.sciencedirect.com/science/article/pii/S2451958826002769).
+4. **Alltagssprache.** Kurze Aussagen und konkrete Wörter verwenden. Mit einer offenen Rückfrage prüfen, wie verständlich die eigene Erklärung war. [AAFP](https://www.aafp.org/fpm/2018/1100/p28) und [AHRQ](https://www.ahrq.gov/health-literacy/improve/precautions/tool5.html).
+5. **Kontext.** Personengruppe, Zeitraum, Vergleichsgruppe, Quelle und Unsicherheit besprechen. [Gidlow et al., BJGP Open 2021](https://eprints.staffs.ac.uk/6943/7/BJGPO.2021.0049.full.pdf) und [AHRQ zur Nutzen-Schaden-Bewertung](https://www.ncbi.nlm.nih.gov/books/NBK115754/).
+6. **Information begrenzen.** Vorteile und Nachteile in einer Tabelle gegenüberstellen, nicht zusammenzählen. Fachkennzahlen sind optional. Die persönlichen Ziele gehören ins Gespräch. [NVL Chronische KHK, Kapitel 5](https://www.leitlinien.de/themen/khk/khk_version-7/kapitel-5) und [Cochrane-Handbuch, Kapitel 15](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-15).
 
-## Genutzte Quellen
-
-- NICE NG197, Shared decision making, Empfehlungen zu numerischer Risikokommunikation:
-  https://www.nice.org.uk/guidance/ng197/chapter/Recommendations
-- NICE Evidence review D: risk communication, NCBI Bookshelf:
-  https://www.ncbi.nlm.nih.gov/books/NBK572436/
-- AAFP/FPM, Five Ways to Communicate Risks So That Patients Understand:
-  https://www.aafp.org/fpm/2018/1100/p28.html
-- AAFP/FPM, Understanding the Risks of Medical Interventions:
-  https://www.aafp.org/fpm/2000/0500/p59
-- AHRQ, Principles in Developing and Applying Guidance for Comparing Medical Interventions:
-  https://effectivehealthcare.ahrq.gov/products/methods-guidance-principles/methods
-- AHRQ, Assessing Harms when Comparing Medical Interventions:
-  https://effectivehealthcare.ahrq.gov/products/methods-guidance-harms/methods
-- BJGP Open / PMC, Cardiovascular disease risk communication in NHS Health Checks:
-  https://pmc.ncbi.nlm.nih.gov/articles/PMC8596312/
-- NCBI Bookshelf, RICO study scientific summary:
-  https://www.ncbi.nlm.nih.gov/books/NBK573191/
-
-Weitere Leitlinienportale fuer inhaltliche Szenarien:
-
-- AWMF Leitlinienregister: https://register.awmf.org/de/leitlinien
-- AWMF Patienteninformationen: https://register.awmf.org/de/patienteninformationen
-- NICE Guidance: https://www.nice.org.uk/guidance
-- KDIGO Guidelines: https://kdigo.org/guidelines/
-- ESC Guidelines: https://www.escardio.org/guidelines
-- DDG Leitlinien und Praxisempfehlungen:
-  https://www.ddg.info/behandlung-leitlinien/leitlinien-praxisempfehlungen
-
-## Daten und Verantwortung
-
-Die enthaltenen Szenarien sind Demo-Daten. Fuer echte Beratung muessen absolute Zahlen aus
-aktuellen Leitlinien, Evidenzberichten oder Primaerstudien uebernommen und dokumentiert werden:
-Quelle, Population, Zeitraum, Endpunkt, Nenner und Unsicherheit.
+[Vertiefung mit Quellen, Rechenbeispiel und Recherchegrenzen](docs/evidenz.md)
 
 ## Roadmap
 
-1. MVP: HomePage, RiskBuilder, CompareOptions, EvidencePage, AboutPage, Demo-Daten.
-2. Phase 2: PWA-Faehigkeit, Offline-Speicherung eigener Szenarien, Qualitaetschecker fuer Texte.
-3. Phase 3: MDX-basierte Detailseiten, Mehrsprachigkeit.
-4. Phase 4: Kuratierte Szenariobibliothek mit Review-Status und Pull-Request-Workflow.
+1. **Aktueller Prototyp** mit zwei Werkzeugen, fiktiven Beispielen, Quellen, einem festen Studienbeispiel und Export.
+2. **Phase 2** mit installierbarer Webapp, optionaler Offline-Speicherung und Qualitätsprüfung für Texte. Noch nicht umgesetzt.
+3. **Phase 3** mit MDX-Detailseiten und weiteren Sprachen.
+4. **Phase 4** mit kuratierter Szenariobibliothek, dokumentiertem Prüfstatus und fachlicher Begutachtung über Pull Requests.
 
 ## Lizenz
 
-MIT, siehe `LICENSE`.
+[MIT](LICENSE). Die verlinkten Veröffentlichungen gehören den jeweiligen Rechteinhabern. Es werden keine Leitlinientexte, Studiengrafiken oder externen Volltexte mit der App ausgeliefert.
