@@ -4,7 +4,9 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
 import IconArray, { Legend } from '../components/IconArray';
 import { differenceText } from '../lib/riskMath';
-import { noBalance } from '../lib/riskText';
+import Nnt from '../components/Nnt';
+import { estimateNnt, nntNote } from '../lib/nnt';
+import { disclaimer, noBalance } from '../lib/riskText';
 
 // ASCEND, NEJM 2018, abstract. Keep published counts separate from editable examples.
 const perArm = 7740;
@@ -22,6 +24,7 @@ export default function StudyPage() {
     <article className="wrap reading study">
       <Link to="/evidence" className="no-print"><ArrowLeft /> Wissen & Quellen</Link>
       <h1>Weniger Gefäßereignisse, mehr Blutungen</h1>
+      <p className="study-disclaimer">{disclaimer}</p>
       <p className="lead">An der ASCEND-Studie nahmen 15.480 Erwachsene mit Diabetes ohne bekannte Herz-Kreislauf-Erkrankung teil.
         Der Zufall entschied, wer täglich 100&nbsp;mg Acetylsalicylsäure (ASS) oder ein Scheinmedikament (Placebo) erhielt.</p>
       <div className="reading-grid">
@@ -57,6 +60,10 @@ export default function StudyPage() {
               <IconArray label="ASS" denominator={1000} events={perThousand(selected.aspirin)} />
             </div>
             <Legend denominator={1000} />
+            <Nnt note={nntNote(estimateNnt({
+              type: 'counts', control: [selected.placebo, perArm], treatment: [selected.aspirin, perArm],
+            }, false), 'Erwachsene mit Diabetes ohne bekannte Herz-Kreislauf-Erkrankung.',
+            'im Mittel 7,4 Jahre', 'Placebo', 'ASS', selected.placebo + ' von 7.740')} />
           </div>
         </section>
         <aside>

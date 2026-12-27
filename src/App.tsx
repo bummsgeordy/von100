@@ -10,11 +10,13 @@ import CompareOptionsPage from './pages/CompareOptionsPage';
 import EvidencePage from './pages/EvidencePage';
 import HomePage from './pages/HomePage';
 import RiskBuilderPage from './pages/RiskBuilderPage';
+import StudiesPage from './pages/StudiesPage';
 
 const navItems = [
   { to: '/', label: 'Startseite' },
   { to: '/risk-builder', label: 'Risiko erklären' },
   { to: '/compare', label: 'Optionen vergleichen' },
+  { to: '/studien', label: 'Studien' },
   { to: '/evidence', label: 'Wissen & Quellen' },
   { to: '/about', label: 'Über von100' },
 ];
@@ -59,15 +61,16 @@ export default function App() {
   const [base, setBase] = useState(10);
   const main = useRef<HTMLElement>(null);
   const { pathname, search, key } = useLocation();
-  const previousEntry = useRef(key);
+  const previousEntry = useRef({ key, pathname });
 
   useEffect(() => {
     const title = pathname === '/evidence' && new URLSearchParams(search).get('thema') === 'studie'
       ? 'ASCEND-Studie' : navItems.find(item => item.to === pathname)?.label ?? 'Startseite';
     document.title = title + ' · von100';
     // Keep the skip link first in the tab order on initial load.
-    if (previousEntry.current === key) return;
-    previousEntry.current = key;
+    const previous = previousEntry.current;
+    previousEntry.current = { key, pathname };
+    if (previous.key === key || (pathname === '/studien' && previous.pathname === pathname)) return;
     main.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname, search, key]);
@@ -87,13 +90,15 @@ export default function App() {
             onExample={() => scenario.loadExample(example(base))} />} />
           <Route path="/risk-builder" element={<RiskBuilderPage draft={scenario} />} />
           <Route path="/compare" element={<CompareOptionsPage draft={comparison} />} />
+          <Route path="/studien" element={<StudiesPage />} />
           <Route path="/evidence" element={<EvidencePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       <footer className="wrap site-footer">
-        <span>{disclaimer}</span>
+        {pathname !== '/studien' && !(pathname === '/evidence' && new URLSearchParams(search).get('thema') === 'studie')
+          && <span>{disclaimer}</span>}
         <nav aria-label="Mehr zum Projekt">
           <Link to="/about">Projekt & Datenschutz</Link>
           <ExternalLink href="https://github.com/bummsgeordy/von100">GitHub <ArrowUpRight /></ExternalLink>

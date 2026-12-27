@@ -20,6 +20,10 @@ Die letzte Zeile ist eine **bedingte Interpretation**. Nur bei begründetem Kaus
 
 Das [Cochrane-Handbuch, Kapitel 15.4, Fassung 6.5.1](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-15) empfiehlt für den zusätzlichen Nutzen **NNTB** und für den zusätzlichen Schaden **NNTH**. Die gebräuchliche Kurzform NNH kann mit der Zahl der Geschädigten verwechselt werden. Eine NNTB von 34 bedeutet nicht, dass unter genau 34 Behandelten sicher eine Person profitiert. Es handelt sich um einen Erwartungswert für die betrachtete Population, Vergleichstherapie und Zeitspanne. Das Aufrunden ist eine Rechenkonvention und kein Ausdruck hoher Genauigkeit.
 
+Für Studien verwendet von100 den aufgerundeten Kehrwert des absoluten Unterschieds der Gruppenanteile, bei verschiedenen Nennern also `ceil(1 / |a/n − b/m|)`. Maßgeblich sind die Fallzahlen oder die veröffentlichten Anteile des gewählten Endpunkts vor dem Runden für die Grafik. Veröffentlichte Anteile können bereits gerundet oder modelliert sein. Die NNT ist eine eigene Näherung, kein aus der Quelle übernommener Wert. Kleine, insbesondere statistisch unsichere Differenzen können Richtung und Größenordnung der NNT stark verändern. Keine NNT aus Mittelwerten, Medianen, unterschiedlichen Beobachtungsfenstern oder Beobachtungen ohne passende Kontrolle ableiten.
+
+Beispiel für dasselbe relative Risiko 0,7 über fünf Jahre: Bei 10 statt 7 Ereignissen je 100 ohne bzw. mit Behandlung ergibt sich eine NNTB von 34, bei 40 statt 28 eine NNTB von 9. Ein Wert aus einer Teilgruppe ist keine Schätzung für alle Menschen mit dieser Diagnose.
+
 ### Was die Eingabe leisten kann
 
 - Ganze, nichtnegative Anzahlen bis zur Gruppengröße. Ein leeres Feld ist kein Nullwert. Relative Angaben allein, Dezimalwerte und Eingaben wie „1e2“ sind nicht zulässig. Verwende für ein Risiko von 0,3 % beispielsweise 3 von 1.000 statt 0,3 von 100.
@@ -27,6 +31,12 @@ Das [Cochrane-Handbuch, Kapitel 15.4, Fassung 6.5.1](https://www.cochrane.org/au
 - Keine direkte Eingabe von Odds Ratios, Hazard Ratios, Raten pro Personenjahr oder wiederholten Ereignissen. Die App rechnet keine Überlebenskurven um und aggregiert keine Studien.
 - Datenbasis und Aussagekraft sind menschlich zu prüfen. Aus den eingegebenen normierten Werten lassen sich weder der tatsächliche Stichprobenumfang noch gültige Konfidenzintervalle rekonstruieren. Notiere relevante Unsicherheiten im Hinweisfeld. Auf gerundeten Angaben beruhende relative Risiken und Behandlungskennzahlen sind Näherungen.
 - Die Vergleichstabelle braucht einen gemeinsamen Bezug. Verschiedene Endpunkte können dieselbe Person betreffen, unterschiedlich schwer wiegen und unterschiedlich erfasst worden sein. Deshalb gibt es keine Nettozahl, Rangliste oder automatische Empfehlung.
+
+## Studien aus der Endokrinologie
+
+**von100 ist ein Hobbyprojekt nach bestem Wissen und Gewissen. Keine ärztliche Beratung. Diese Seite darf keine Therapieentscheidung begründen. Jede Entscheidung muss individuell ärztlich geprüft werden.**
+
+Die gesonderte [Dokumentation der Studien](studien.md) enthält Rechercheweg, Gruppen, Endpunkte und Quellen zu Typ-1-Diabetes, Osteoporose, Adipositas und Morbus Basedow. Die App rechnet hier mit den tatsächlichen Nennern jeder Gruppe oder den publizierten Anteilen. Sie rundet die beiden Gruppenwerte und ihre Differenz unabhängig. Damit unterscheidet sich diese Anzeige von den Eingabefeldern mit exakt normierten ganzen Zahlen. Nicht vergleichbare Beobachtungen werden nur beschrieben.
 
 ## Studienbeispiel ASCEND
 

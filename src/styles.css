@@ -1,6 +1,7 @@
 @import "tailwindcss" source("./");
 @import "./tools.css";
 @import "./reading.css";
+@import "./studies.css";
 
 :root {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -61,6 +62,9 @@ svg.lucide { width: 1.15em; height: 1.15em; flex: none; stroke-width: 1.95; }
 .header-inner nav .parent-link { color: var(--blue); height: 38px; border-left: 1px solid var(--line); padding-left: 1.4rem; }
 .site-footer { justify-content: space-between; gap: .75rem; flex-wrap: wrap; border-top: 1px solid var(--line); padding-block: 1.45rem; color: var(--muted); font-size: .89rem; }
 .site-footer nav { gap: 1.25rem; flex-wrap: wrap; }
+.site-footer > span { flex: 1 1 38rem; max-width: 80ch; }
+.study-entry { margin-top: 1.1rem; }
+.study-disclaimer { margin-top: .8rem; font-size: .92rem; color: var(--text); border-left: 3px solid var(--blue); padding-left: .85rem; }
 .site-footer a { gap: .25rem; font-weight: 560; }
 .site-footer a:hover { text-decoration: underline; }
 .actions { display: flex; gap: .75rem; flex-wrap: wrap; }
@@ -77,6 +81,16 @@ svg.lucide { width: 1.15em; height: 1.15em; flex: none; stroke-width: 1.95; }
 .icon-btn { padding: .5rem; min-width: 44px; }
 .menu-btn { display: none; }
 .muted { color: var(--muted); }
+.nnt {
+  margin-block: 1rem; padding: .8rem 1rem; border-left: 3px solid var(--blue);
+  text-align: left; background: var(--blue-wash); color: var(--text);
+  font-size: .91rem; line-height: 1.46; break-inside: avoid;
+}
+.nnt strong { font-size: 1.13rem; color: var(--ink); margin-right: .4rem; white-space: nowrap; }
+.nnt div:first-child { font-size: 1rem; color: var(--ink); }
+.nnt div:nth-child(2) { font-weight: 600; margin: .2rem 0 .4rem; }
+.nnt-limit { margin-top: .35rem; font-weight: 550; }
+@media print { .nnt { font-size: 9pt; margin-block: 5pt; padding-block: 4pt; } }
 .text-link, .reading a:not(.btn) {
   display: inline-flex; align-items: center; gap: .4rem; color: var(--accent); font-weight: 620;
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .21em;
@@ -104,7 +118,7 @@ svg.lucide { width: 1.15em; height: 1.15em; flex: none; stroke-width: 1.95; }
 .next-links a + a svg:first-child { background: var(--blue-wash); color: var(--blue); }
 .next-links a svg:last-child { margin-left: auto; color: var(--accent); }
 .next-links small { display: block; color: var(--muted); font-size: .93rem; font-weight: 420; margin-top: .15rem; }
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .wrap, .tool { width: calc(100% - 48px); }
   .header-inner nav { gap: 1rem; font-size: .92rem; }
   .header-inner nav .parent-link { padding-left: .9rem; }
@@ -112,7 +126,7 @@ svg.lucide { width: 1.15em; height: 1.15em; flex: none; stroke-width: 1.95; }
   .welcome h1 { font-size: 2.35rem; }
   .welcome p { font-size: 1.05rem; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1070px) {
   .header-inner { flex-wrap: wrap; min-height: 66px; padding-block: .6rem; gap: .55rem; }
   .header-inner nav { display: none; }
   .header-inner nav.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; width: 100%; }

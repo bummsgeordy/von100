@@ -141,11 +141,11 @@ describe('Vergleich und Export', () => {
     expect(buildPlainLanguageText({ ...one, tone: 'gespraech' })).toContain('bei einer Person');
     expect(differenceText(0)).toBe('Gleich häufig');
   });
-  it('enthält im Vergleich alle Optionen und nur auf Wunsch NNTB/NNTH', () => {
-    const text = buildComparisonExport(comparisonExample);
+  it('enthält im Vergleich alle Optionen und standardmäßig NNTB/NNTH', () => {
+    const text = buildComparisonExport({ ...comparisonExample, showClinical: false });
     expect(text).toContain('Behandlung B');
     expect(text).not.toContain('NNT');
-    const clinical = buildComparisonExport({ ...comparisonExample, showClinical: true });
+    const clinical = buildComparisonExport(comparisonExample);
     expect(clinical).toContain('NNTB ≈ 34');
     expect(clinical).toContain('NNTH ≈ 34');
   });

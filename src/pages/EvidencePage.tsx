@@ -90,6 +90,10 @@ export default function EvidencePage() {
               Bei gleichen Häufigkeiten gibt es keinen endlichen Wert.</p>
             <p>Die Kennzahlen setzen eine ursächliche Wirkung voraus. Sie hängen von Zeitraum und Ausgangsrisiko
               ab. Gerundete Eingaben und unsichere Studienergebnisse können sie stark verändern.</p>
+            <p>Beispiel über fünf Jahre: Bei derselben relativen Senkung um 30 % sinkt das Risiko von
+              10 auf 7 von 100 (NNTB 34) oder von 40 auf 28 von 100 (NNTB 9). Deshalb gehört die
+              Personengruppe immer zur Zahl. Bei Studien rechnen wir mit den ursprünglichen Anteilen
+              vor der Rundung für die Grafik, nicht mit den gezeigten Figuren.</p>
             <p className="sources">
               <ExternalLink href="https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-15">Cochrane-Handbuch, Kap. 15.4</ExternalLink>
               <ExternalLink href="https://www.aafp.org/fpm/2000/0500/p59">AAFP, Rechenbeispiele</ExternalLink>
@@ -115,6 +119,8 @@ export default function EvidencePage() {
         <aside>
           <section className="reading-note">
             <h2><Scale />Aus der Praxis</h2>
+            <p><Link to="/studien">Endokrinologische Studien <ArrowRight /></Link><br />
+              Typ-1-Diabetes, Osteoporose, Adipositas und Morbus Basedow.</p>
             <p>Weniger Gefäßereignisse, mehr Blutungen. Was bedeuten die Ergebnisse der ASCEND-Studie für das Gespräch?</p>
             <Link to="/evidence?thema=studie">Studienbeispiel ansehen <ArrowRight /></Link>
           </section>

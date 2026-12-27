@@ -4,16 +4,21 @@
 
 Wie viel sind „30 % weniger Risiko“? Bei 10 von 100 Menschen sind es 3 weniger, bei 40 von 100 schon 12. von100 macht diesen Unterschied im hausärztlichen und internistischen Gespräch sichtbar.
 
-[Zur öffentlichen App](https://bummsgeordy.github.io/von100/) · [Rechenwege und Belege](docs/evidenz.md) · [MIT-Lizenz](LICENSE)
+[Zur öffentlichen App](https://bummsgeordy.github.io/von100/) · [Studien und Fundstellen](docs/studien.md) · [Rechenwege](docs/evidenz.md) · [MIT-Lizenz](LICENSE)
 
-**Keine ärztliche Beratung. Nur eine Kommunikationshilfe.** Der Prototyp ist nicht klinisch validiert. Er stellt Gruppenwerte dar, berechnet kein individuelles Risiko und empfiehlt keine Behandlung.
+**von100 ist ein Hobbyprojekt nach bestem Wissen und Gewissen. Keine ärztliche Beratung. Diese Seite darf keine Therapieentscheidung begründen. Jede Entscheidung muss individuell ärztlich geprüft werden.** Die Kommunikationshilfe ist nicht klinisch validiert. Sie stellt Gruppenwerte dar, berechnet kein individuelles Risiko und empfiehlt keine Behandlung.
 
 ## Im Gespräch
 
 1. **Risiko erklären** zeigt ein Ereignis für zwei vergleichbare Gruppen im selben Zeitraum. Beispiel auf der Startseite verändern oder direkt eigene Zahlen eintragen.
 2. **Optionen vergleichen** stellt mindestens zwei Möglichkeiten derselben Vergleichsgruppe gegenüber. Die Tabelle zeigt beide Ereignisse für alle Gruppen. Die Grafiken zeigen jeweils eine Option gegen den gemeinsamen Ausgangswert.
-3. **Gesprächsansicht** blendet das Formular aus. Die Grafiken lassen sich dort abschalten, ohne die absoluten Häufigkeiten zu verlieren. Mit „Zur Eingabe“ oder der Escape-Taste geht es zurück. Die Ergebnisansicht bietet Drucken, Kopieren und eine Markdown-Datei an.
-4. **Wissen & Quellen** erklärt die Begriffe und zeigt ein festes [Studienbeispiel zu ASS bei Diabetes](docs/evidenz.md#studienbeispiel-ascend). Alle veränderbaren Beispiele sind erfunden und keine Therapiedaten.
+3. **Studien** bietet vorausgefüllte, nicht veränderbare Beispiele zu Typ-1-Diabetes, Osteoporose, Adipositas und Morbus Basedow. Erkrankung, Studie und Ergebnis wählen. Ein Klick in die Ergebnistabelle wechselt die Grafik. „Studienlink kopieren“ erzeugt einen direkten Link zur gewählten Frage, ohne eigene Eingaben. [Datenbasis und Grenzen](docs/studien.md).
+4. **Gesprächsansicht** blendet die Auswahl bzw. das Formular aus. Die Grafiken lassen sich abschalten. Mit „Zur Auswahl“, „Zur Eingabe“ oder der Escape-Taste geht es zurück. Drucken, Kopieren und Markdown-Export enthalten den Hinweis zur ärztlichen Prüfung.
+5. **Wissen & Quellen** erklärt die Begriffe und zeigt ein festes [Studienbeispiel zu ASS bei Diabetes](docs/evidenz.md#studienbeispiel-ascend). Alle veränderbaren Beispiele sind erfunden und keine Therapiedaten.
+
+Für den Einsatz im Gespräch zuerst Studiengruppe, Vergleich, Zeitraum, Unsicherheit und aktuelle Fachinformation prüfen. Der Zeitverlauf ohne Behandlung bei neu diagnostiziertem Morbus Basedow lässt sich aus den gefundenen Daten nicht verlässlich gegen Thiamazol oder Carbimazol verrechnen. Deshalb gibt es dafür keine fingierte Vergleichsgrafik.
+
+Unter den Grafiken stehen standardmäßig **NNTB** (zusätzlicher Nutzen) oder **NNTH** (zusätzlicher Schaden), Personengruppe, Ausgangswert, Vergleich und Zeitraum. Bei gleichem Risiko gibt es keine endliche NNT. Ohne Kontrollgruppe lässt sich kein solcher Unterschied bestimmen. [Rechenweg und Grenzen](docs/evidenz.md#rechenwege).
 
 ### Eigene Zahlen
 
@@ -37,11 +42,11 @@ npm install
 npm run dev
 ```
 
-Danach [localhost:5173/von100/](http://localhost:5173/von100/) bzw. die vom Terminal ausgegebene Adresse aufrufen. Der Server im Startskript lauscht nur lokal.
+Danach [localhost:5173/von100/](http://localhost:5173/von100/) oder direkt die [Studienauswahl](http://localhost:5173/von100/#/studien) öffnen. Bei einem abweichenden Port die Adresse aus dem Terminal verwenden. Der Server im Startskript lauscht nur lokal. Links mit `localhost` funktionieren nur auf dem Gerät mit laufendem Server.
 
 ## Entwicklung
 
-React, React Router, TypeScript, Vite, Tailwind CSS und Lucide. Die Rechenfunktionen liegen in [src/lib](src/lib), die Testdaten in [src/data/demo.ts](src/data/demo.ts). Das feste Studienbeispiel ist vom Editor getrennt. Das [Bild der Sprechstunde](docs/illustration.md) und alle Symbole werden lokal ausgeliefert.
+React, React Router, TypeScript, Vite, Tailwind CSS und Lucide. Die Rechenfunktionen liegen in [src/lib](src/lib), die erfundenen Testdaten in [src/data/demo.ts](src/data/demo.ts). Die [Studienbeispiele](src/data/studies) mit ihren [Datentypen](src/types/study.ts) sind vom Editor getrennt. Das [Bild der Sprechstunde](docs/illustration.md) und alle Symbole werden lokal ausgeliefert.
 
 ```sh
 npm ci
@@ -67,16 +72,16 @@ Die Basis in [vite.config.ts](vite.config.ts) ist `/von100/`. Die Navigation nut
 3. **Bild und Text kombinieren.** Betroffene und Nichtbetroffene zusammen zeigen. Bei 100 steht eine Figur, bei größeren Gruppen ein Punkt für eine Person. [Zikmund-Fisher et al., 2025](https://journals.sagepub.com/doi/full/10.1177/0272989X251346811) und [Wang et al., 2026](https://www.sciencedirect.com/science/article/pii/S2451958826002769).
 4. **Alltagssprache.** Kurze Aussagen und konkrete Wörter verwenden. Mit einer offenen Rückfrage prüfen, wie verständlich die eigene Erklärung war. [AAFP](https://www.aafp.org/fpm/2018/1100/p28) und [AHRQ](https://www.ahrq.gov/health-literacy/improve/precautions/tool5.html).
 5. **Kontext.** Personengruppe, Zeitraum, Vergleichsgruppe, Quelle und Unsicherheit besprechen. [Gidlow et al., BJGP Open 2021](https://eprints.staffs.ac.uk/6943/7/BJGPO.2021.0049.full.pdf) und [AHRQ zur Nutzen-Schaden-Bewertung](https://www.ncbi.nlm.nih.gov/books/NBK115754/).
-6. **Information begrenzen.** Vorteile und Nachteile in einer Tabelle gegenüberstellen, nicht zusammenzählen. Fachkennzahlen sind optional. Die persönlichen Ziele gehören ins Gespräch. [NVL Chronische KHK, Kapitel 5](https://www.leitlinien.de/themen/khk/khk_version-7/kapitel-5) und [Cochrane-Handbuch, Kapitel 15](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-15).
+6. **Information begrenzen.** Vorteile und Nachteile in einer Tabelle gegenüberstellen, nicht zusammenzählen. Im Optionenvergleich lässt sich die NNT ausblenden. Die persönlichen Ziele gehören ins Gespräch. [NVL Chronische KHK, Kapitel 5](https://www.leitlinien.de/themen/khk/khk_version-7/kapitel-5) und [Cochrane-Handbuch, Kapitel 15](https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-15).
 
 [Vertiefung mit Quellen, Rechenbeispiel und Recherchegrenzen](docs/evidenz.md)
 
 ## Roadmap
 
-1. **Aktueller Prototyp** mit zwei Werkzeugen, fiktiven Beispielen, Quellen, einem festen Studienbeispiel und Export.
+1. **Aktueller Prototyp** mit zwei Werkzeugen, fiktiven Beispielen, festen Studienbeispielen, Quellen und Export. Die Studienauswahl ist nicht unabhängig fachlich begutachtet.
 2. **Phase 2** mit installierbarer Webapp, optionaler Offline-Speicherung und Qualitätsprüfung für Texte. Noch nicht umgesetzt.
 3. **Phase 3** mit MDX-Detailseiten und weiteren Sprachen.
-4. **Phase 4** mit kuratierter Szenariobibliothek, dokumentiertem Prüfstatus und fachlicher Begutachtung über Pull Requests.
+4. **Phase 4** mit Erweiterung der Studienbibliothek, dokumentiertem Prüfstatus pro Beispiel und unabhängiger fachlicher Begutachtung über Pull Requests.
 
 ## Lizenz
 

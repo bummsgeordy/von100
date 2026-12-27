@@ -37,6 +37,7 @@ describe('Orientierung und Entwürfe', () => {
   it('übernimmt das Beispiel mit dem gewählten Ausgangsrisiko', () => {
     visit('/');
     press('40 von 100');
+    expect(screen.getByText('NNTB ≈ 9')).toBeTruthy();
     expect(screen.getByText('12 von 100 Personen weniger')).toBeTruthy();
     follow('Beispiel anpassen');
     expect(field('Ohne Behandlung').value).toBe('40');
@@ -130,12 +131,13 @@ describe('Validierung, Darstellungen und Export', () => {
     fill('Ohne Behandlung', '0');
     fireEvent.click(screen.getByLabelText('Relatives Risiko ergänzen'));
     expect(download()).toContain('Nicht berechenbar');
-    expect(screen.getByText('Für die Praxis · NNT für zusätzlichen Schaden')).toBeTruthy();
+    expect(screen.getByText('NNTH ≈ 15')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Art des Ereignisses'), { target: { value: 'wanted' } });
     expect(download()).toContain('Mehr ist günstiger');
-    expect(screen.getByText('Für die Praxis · NNT für zusätzlichen Nutzen')).toBeTruthy();
+    expect(screen.getByText('NNTB ≈ 15')).toBeTruthy();
+    expect(download()).toContain('NNTB ≈ 15');
     fill('Mit Behandlung', '0');
-    expect(screen.queryByText(/Für die Praxis/)).toBeNull();
+    expect(screen.getByText('Keine endliche NNT')).toBeTruthy();
   });
 
   it('rechnet nur exakt um und zeichnet vollständige Zeilen und den Rest getrennt', () => {
@@ -194,8 +196,11 @@ describe('Validierung, Darstellungen und Export', () => {
     expect(screen.getAllByRole('row')).toHaveLength(4);
     press('Behandlung B');
     expect(screen.getByRole('figure', { name: /Behandlung B 8 von 100/ })).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('NNT für Nutzen und Schaden ergänzen'));
     expect(download()).toContain('NNTH ≈ 100');
+    expect(document.querySelectorAll('.nnt')).toHaveLength(2);
+    fireEvent.click(screen.getByLabelText('NNT für Nutzen und Schaden ergänzen'));
+    expect(document.querySelector('.nnt')).toBeNull();
+    expect(download()).not.toContain('NNTH');
     press('Option hinzufügen');
     expect(screen.queryByRole('table')).toBeNull();
     const third = within(screen.getByRole('group', { name: 'Option 3' }));
@@ -214,7 +219,10 @@ describe('Validierung, Darstellungen und Export', () => {
     const cells = screen.getAllByRole('cell').map(cell => cell.textContent);
     expect(cells).toEqual(['96', '32', '85', '41', '11 Personen weniger', '9 Personen mehr']);
     expect(screen.getByRole('figure', { name: /Placebo 96 von 1.000/ })).toBeTruthy();
+    expect(screen.getByText('NNTB ≈ 92')).toBeTruthy();
+    expect(document.querySelector('.nnt')?.textContent).toContain('ASS gegenüber Placebo');
     press('Blutungen');
+    expect(screen.getByText('NNTH ≈ 113')).toBeTruthy();
     expect(screen.getByRole('figure', { name: /ASS 41 von 1.000/ })).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByText(/314 mit ASS/).textContent).toContain('1,29 (1,09 bis 1,52)');
@@ -222,8 +230,168 @@ describe('Validierung, Darstellungen und Export', () => {
   });
 });
 
+describe('Studien in der Sprechstunde', () => {
+  it('kopiert nur die gewählte Studie und behält bei Themenwechsel das Ergebnis', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const params = 'thema=knochen&beispiel=active&ziel=andere';
+    visit('/studien?' + params + '&name=Test');
+    press('Osteoporose');
+    press('Studienlink kopieren');
+    await screen.findByText('Studienlink in die Zwischenablage kopiert.');
+    expect(writeText).toHaveBeenCalledWith(window.location.origin + window.location.pathname + '#/studien?' + params);
+    press('Morbus Basedow');
+    expect(screen.queryByText('Studienlink in die Zwischenablage kopiert.')).toBeNull();
+    press('Osteoporose');
+    expect(download()).toContain('In 19 Monaten');
+    expect(download()).toContain('25 von 600');
+    expect(screen.getByText('Der Unterschied ist statistisch nicht gesichert.')).toBeTruthy();
+  });
+
+  it('bietet bei blockierter Zwischenablage einen Link ohne fremde Parameter', async () => {
+    vi.stubGlobal('navigator', {});
+    visit('/studien?thema=basedow&beispiel=milder-verlauf&extra=fremd');
+    press('Studienlink kopieren');
+    const box = await screen.findByRole('textbox', { name: 'Studienlink zum Kopieren' }) as HTMLTextAreaElement;
+    expect(box.value).toBe(window.location.origin + window.location.pathname + '#/studien?thema=basedow&beispiel=milder-verlauf');
+    expect(download()).toContain('15 von 87');
+    expect(download()).not.toContain('Prozentpunkte');
+  });
+
+  it('zeigt beim Drucken auch die Grenzen und behält den vorherigen Lesestatus', () => {
+    visit('/studien?thema=knochen&beispiel=arch&ziel=herz');
+    const note = screen.getByText('Wie sicher sind die Zahlen?').closest('details')!;
+    expect(note.open).toBe(false);
+    for (const open of [false, true]) {
+      note.open = open;
+      window.dispatchEvent(new Event('beforeprint'));
+      expect(note.open).toBe(true);
+      expect(note.textContent).toContain('0,85 bis 2,00');
+      window.dispatchEvent(new Event('afterprint'));
+      expect(note.open).toBe(open);
+    }
+  });
+
+  it('zeigt auf der Startseite einen eigenen Weg zu realen Studien und wechselt den Sicherheitszeitraum', () => {
+    visit('/');
+    follow('Studienbeispiele aus der Endokrinologie');
+    expect(screen.getByText(/14 von 32/)).toBeTruthy();
+    expect(screen.getByText(/27,3 Monaten mit Placebo und 52,2/)).toBeTruthy();
+    expect(download()).toContain('17,8 bzw. 27,5 Monate');
+    expect(download()).toContain('26 von 44');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Beispiel' })).toBeNull();
+    const outcome = screen.getByRole('combobox', { name: 'Ergebnis' });
+    outcome.focus();
+    fireEvent.change(outcome, { target: { value: 'ausschlag' } });
+    expect(document.activeElement).toBe(outcome);
+    expect(screen.getByRole('figure', { name: /Placebo 0 von 100/ })).toBeTruthy();
+    expect(download()).toContain('28 Tage nach der letzten Infusion');
+    expect(download()).toContain('DailyMed');
+    expect(download()).toContain('keine Therapieentscheidung begründen');
+  });
+
+  it('erhält den Endpunkt beim Dosiswechsel und wechselt die Grafik über die Ergebnistabelle', () => {
+    visit('/studien?thema=gewicht&beispiel=surmount-1-5&ziel=uebelkeit');
+    expect(screen.getByText(/155 von 630/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Tirzepatid 10 mg oder Placebo/ }));
+    expect(screen.getByText(/212 von 636/)).toBeTruthy();
+    expect(download()).toContain('## Übelkeit');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Beispiel' }), { target: { value: 'step-1' } });
+    expect(screen.getByText(/612 von 1.212/)).toBeTruthy();
+    press('Übelkeit');
+    expect(screen.getByText(/577 von 1.306/)).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe('Semaglutid 2,4 mg oder Placebo');
+  });
+
+  it('bleibt auch im Gespräch bei der gewählten Studie und zeigt die Grenzen', () => {
+    visit('/studien?thema=gewicht');
+    press('Gesprächsansicht');
+    expect(screen.getByText(/Hobbyprojekt/)).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Erkrankung' })).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Grafiken' }));
+    expect(document.querySelector('.population')).toBeNull();
+    expect(screen.getByText('Ziel nicht erreicht: 35')).toBeTruthy();
+    expect(screen.getByText(/−13,7 %/)).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(button('Gesprächsansicht'));
+    expect(document.querySelectorAll('.population')).toHaveLength(2);
+  });
+
+  it('unterscheidet Diabetesgruppen und weist Registerfenster getrennt aus', () => {
+    visit('/studien?thema=gewicht&beispiel=surmount-1-15&ziel=ziel-15');
+    press('Mit Typ-2-Diabetes');
+    expect(screen.getByText('SURMOUNT-2 · Randomisierte Studie')).toBeTruthy();
+    expect(download()).toContain('Typ-2-Diabetes');
+    expect(download()).toContain('Tirzepatid 15 mg');
+    expect(download()).toContain('## Mindestens 15 % Gewichtsabnahme');
+    expect(download()).toContain('Tabelle 2, Studie 2');
+    press('Übelkeit · nicht schwerwiegend');
+    expect(screen.getByText(/68 von 311/)).toBeTruthy();
+    expect(download()).toContain('Bis Woche 76');
+    expect(download()).toContain('NCT04657003');
+    press('Ohne Diabetes');
+    expect(screen.getByText('SURMOUNT-1 · Randomisierte Studie')).toBeTruthy();
+    expect(download()).not.toContain('NCT04657003');
+  });
+
+  it('macht alle Knochengruppen erreichbar, ohne bei Einzelstudien eine leere Auswahl anzubieten', () => {
+    visit('/studien?thema=knochen');
+    const drugs = within(screen.getByRole('group', { name: 'Wirkstoff' }));
+    expect(drugs.getAllByRole('button')).toHaveLength(6);
+    press('Zoledronat');
+    expect(within(screen.getByRole('combobox', { name: 'Beispiel' })).getAllByRole('option')).toHaveLength(3);
+    press('Zoledronat · Männer mit Osteoporose Boonen · 2012');
+    expect(download()).toContain('28 von 574');
+    press('Denosumab');
+    expect(screen.queryByRole('combobox', { name: 'Beispiel' })).toBeNull();
+    expect(download()).toContain('FREEDOM');
+    expect(download()).not.toContain('28 von 574');
+    press('Hüftbruch · ab 75 Jahren');
+    expect(download()).toContain('## Hüftbruch · ab 75 Jahren');
+    expect(screen.getByText('Teilgruppe: 2.471 Frauen ab 75 Jahren.')).toBeTruthy();
+    const note = document.querySelector('.nnt')!;
+    expect(note.textContent).toContain('NNTB ≈ 72');
+    expect(note.textContent).toContain('2.471 Frauen ab 75 Jahren');
+    expect(note.textContent).toContain('2,3 %');
+    expect(note.textContent).toContain('In 3 Jahren');
+    press('Hüftbruch · alle');
+    expect(note.textContent).toContain('NNTB ≈ 200');
+    expect(note.textContent).not.toContain('2.471 Frauen');
+    press('Hüftbruch · T-Wert bis −2,5');
+    expect(screen.getByText(/^Teilgruppe: 2.790 Frauen/)).toBeTruthy();
+    expect(download()).toContain('Teilgruppe: 2.790 Frauen');
+    expect(screen.queryByText('Teilgruppe: 2.471 Frauen ab 75 Jahren.')).toBeNull();
+  });
+
+  it('zeigt den historischen Verlauf ohne Scheinvergleich und stellt Absetzen getrennt dar', () => {
+    visit('/studien?thema=basedow');
+    expect(screen.queryByRole('figure')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(download()).toContain('8 von 26');
+    expect(screen.getByText(/Keine NNT berechenbar/)).toBeTruthy();
+    expect(download()).toContain('Propranolol');
+    expect(download()).not.toContain('Prozentpunkte');
+    press('Thiamazol · fortsetzen oder absetzen Lertwattanarak · 2022');
+    expect(screen.getByRole('figure', { name: /Absetzen 41 von 100/ })).toBeTruthy();
+    expect(download()).toContain('Vorbehandlung');
+    expect(download()).not.toContain('8 von 26');
+  });
+
+  it('verhindert die Ausgabe eines anderen Beispiels bei ungültigem Link', () => {
+    visit('/studien?thema=knochen&beispiel=tn10');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('figure')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Markdown' })).toBeNull();
+    press('Erstes Beispiel zu Osteoporose');
+    expect(screen.getByRole('figure', { name: /Alendronat 136 von 1.000/ })).toBeTruthy();
+  });
+});
+
 describe('Zugängliche Seitenstruktur', () => {
-  it.each(['/', '/risk-builder', '/compare', '/evidence', '/evidence?thema=studie', '/about'])(
+  it.each(['/', '/risk-builder', '/compare', '/studien', '/studien?thema=gewicht', '/studien?thema=basedow',
+    '/studien?thema=knochen&beispiel=active&ziel=andere',
+    '/evidence', '/evidence?thema=studie', '/about'])(
     'prüft Beschriftungen, ARIA und Struktur auf %s', async path => {
       visit(path);
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

@@ -33,7 +33,7 @@ export const comparisonExample: RiskComparison = {
     { id: 1, name: 'Behandlung A', events: { primary: '7', secondary: '5' } },
     { id: 2, name: 'Behandlung B', events: { primary: '8', secondary: '3' } },
   ],
-  selectedId: 1, showClinical: false,
+  selectedId: 1, showClinical: true,
 };
 
 const blankContext = {

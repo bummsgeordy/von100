@@ -1,6 +1,7 @@
 import ExternalLink from '../components/ExternalLink';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
+import { disclaimer } from '../lib/riskText';
 
 export default function AboutPage() {
   return (
@@ -14,14 +15,17 @@ export default function AboutPage() {
             <h2>Was von100 kann</h2>
             <p>Du bringst die Zahlen aus einer Studie oder Leitlinie mit. von100 stellt sie für gleich große
               Gruppen dar. So werden mögliche Vorteile und Nachteile einer Behandlung nebeneinander sichtbar.</p>
-            <p>Die veränderbaren Beispiele sind erfunden. Das <Link to="/evidence?thema=studie">Studienbeispiel zu ASS</Link> ist
-              davon getrennt und verweist auf die Originalarbeit.</p>
+            <p>Die veränderbaren Beispiele sind erfunden. Die <Link to="/studien">Studien zur Endokrinologie</Link> und
+              das <Link to="/evidence?thema=studie">Beispiel zu ASS</Link> zeigen dagegen veröffentlichte Gruppendaten.
+              Diese Zahlen lassen sich nicht bearbeiten.</p>
           </section>
           <section>
             <h2>Was mit deinen Daten passiert</h2>
             <p>Die Berechnung erfolgt im Browser. Beim Wechsel zwischen den Seiten innerhalb der App bleiben
               deine Angaben im Arbeitsspeicher. von100 speichert keine Entwürfe dauerhaft und überträgt
-              deine Eingaben nicht an einen Server. Beim Neuladen beginnt die App wieder mit Beispielen.</p>
+              deine Eingaben nicht an einen Server. Beim Neuladen bleiben keine eigenen Eingaben erhalten.</p>
+            <p>Der Studienlink enthält nur vorgegebene Bezeichnungen für Thema, Beispiel und Ergebnis.
+              Diese Auswahl kann im Browserverlauf oder in einem geteilten Link sichtbar sein.</p>
             <p>Bitte gib keine personenbezogenen Daten ein. Kopierte Texte, Ausdrucke und heruntergeladene
               Dateien können auch nach dem Schließen des Fensters erhalten bleiben.</p>
             <p>Die öffentliche Version liegt bei <ExternalLink href="https://docs.github.com/de/pages/getting-started-with-github-pages/what-is-github-pages">GitHub Pages</ExternalLink>.
@@ -41,7 +45,7 @@ export default function AboutPage() {
         <aside>
           <section className="reading-note">
             <h2>Grenzen der Anwendung</h2>
-            <p><strong>Keine ärztliche Beratung. Nur eine Kommunikationshilfe.</strong></p>
+            <p><strong>{disclaimer}</strong></p>
             <p>Der Prototyp ist nicht klinisch validiert. Er berechnet kein persönliches Risiko,
               prüft keine Quellen und gibt keine Therapieempfehlung.</p>
             <Link to="/evidence">Wissen & Quellen <ArrowRight /></Link>

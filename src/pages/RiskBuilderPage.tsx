@@ -3,8 +3,10 @@ import IconArray, { Legend } from '../components/IconArray';
 import Workspace, { type Draft } from '../components/Workspace';
 import ExportTools from '../components/ExportTools';
 import { Context, Difference, Question, SourceNote } from '../components/Results';
-import { clinicalText, relativeText, validateScenario } from '../lib/riskMath';
-import { buildMarkdownExport, buildPlainLanguageText, clinicalCaveat, directionLabel, teachBack } from '../lib/riskText';
+import { relativeText, validateScenario } from '../lib/riskMath';
+import { buildMarkdownExport, buildPlainLanguageText, directionLabel, teachBack } from '../lib/riskText';
+import Nnt from '../components/Nnt';
+import { inputNnt } from '../lib/nnt';
 import { convertScenario } from '../lib/rescale';
 import type { RiskScenario, RiskTone } from '../types/risk';
 
@@ -60,17 +62,11 @@ export default function RiskBuilderPage({ draft }: { draft: Draft<RiskScenario> 
           <div role="status" aria-atomic="true">
             <Difference metrics={m} />
             <p>{buildPlainLanguageText(s)}</p>
+            <Nnt note={inputNnt(s, m, s.interventionLabel)} />
           </div>
           {s.showRelativeRisk && <p className="relative-note"><strong>Relatives Risiko</strong> · {relativeText(m)}</p>}
           <Question text={teachBack} />
           <SourceNote value={s} />
-          {m.nntOrNnh !== null && (
-            <details className="no-print">
-              <summary>Für die Praxis · NNT für {m.effect === 'benefit' ? 'zusätzlichen Nutzen' : 'zusätzlichen Schaden'}</summary>
-              <p><strong>{clinicalText(m)}</strong> · {s.timeframe}</p>
-              <p>{clinicalCaveat}</p>
-            </details>
-          )}
           <ExportTools markdown={buildMarkdownExport(s)} name="risiko" />
         </>
       )}

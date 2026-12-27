@@ -1,10 +1,11 @@
 import type { EventDirection, RiskComparison, RiskScenario, RiskSource } from '../types/risk';
+import { inputNnt, nntText, riskNote } from './nnt';
 import {
   clinicalText, differenceText, formatCount, formatNaturalFrequency,
   percentagePoints, relativeText, validateComparison, validateScenario,
 } from './riskMath';
 
-export const disclaimer = 'Keine ärztliche Beratung. von100 ist eine Kommunikationshilfe.';
+export const disclaimer = 'von100 ist ein Hobbyprojekt nach bestem Wissen und Gewissen. Keine ärztliche Beratung. Diese Seite darf keine Therapieentscheidung begründen. Jede Entscheidung muss individuell ärztlich geprüft werden.';
 export const teachBack = 'Damit ich weiß, ob ich es gut erklärt habe: Wie würden Sie den Unterschied in eigenen Worten beschreiben?';
 export const preferenceQuestion = 'Welche der möglichen Folgen ist für Sie besonders wichtig?';
 export const clinicalCaveat = 'Anzahl der Behandelten für einen zusätzlichen Nutzen (NNTB) oder Schaden (NNTH) gegenüber der Vergleichsgruppe. Das sind aufgerundete Schätzwerte für diesen Zeitraum. Sie setzen eine ursächliche Wirkung voraus.';
@@ -75,6 +76,7 @@ export function buildMarkdownExport(s: RiskScenario) {
       `- Absoluter Unterschied: ${differenceText(m.absoluteDifference)} je ${formatCount(m.denominator)} (${percentagePoints(m)}).`,
     ].join('\n'),
     escapeText(buildPlainLanguageText(s)),
+    nntText(inputNnt(s, m, s.interventionLabel)).split('\n\n').map(escapeText).join('\n\n'),
     ...(s.showRelativeRisk ? [`Relatives Risiko: ${relativeText(m)}`] : []),
     teachBack, disclaimer,
   ].join('\n\n');
@@ -89,7 +91,7 @@ export function buildComparisonExport(c: RiskComparison) {
       `## ${escapeText(row.event)}\n\n${directionLabel(row.direction)}.\n`,
       group(c.baselineLabel, base, c.denominator),
       ...row.options.map(({ name, metrics: m }) => {
-        const clinical = c.showClinical && clinicalText(m);
+        const clinical = c.showClinical && (clinicalText(m) ?? 'Keine endliche NNT');
         return group(name, m.intervention, c.denominator) +
           ` ${differenceText(m.absoluteDifference)} je ${formatCount(c.denominator)}.` +
           (clinical ? ` ${clinical}` : '');
@@ -97,5 +99,5 @@ export function buildComparisonExport(c: RiskComparison) {
     ].join('\n');
   });
   return ['# Optionen im Vergleich', header(c), ...rows, noBalance,
-    ...(c.showClinical ? [clinicalCaveat] : []), preferenceQuestion, disclaimer].join('\n\n');
+    ...(c.showClinical ? [clinicalCaveat, riskNote] : []), preferenceQuestion, disclaimer].join('\n\n');
 }

@@ -63,7 +63,7 @@ export function relativeText({ relativeRisk, absoluteDifference, baseline }: Ris
   return `${ratios.format(relativeRisk)} (${decimals.format(change)} % ${absoluteDifference < 0 ? 'niedriger' : 'höher'})`;
 }
 
-export function clinicalText(metrics: RiskMetrics) {
+export function clinicalText(metrics: Pick<RiskMetrics, 'nntOrNnh' | 'effect'>) {
   if (metrics.nntOrNnh === null) return null;
   const label = metrics.effect === 'benefit' ? 'NNTB' : 'NNTH';
   return `${label} ≈ ${formatCount(metrics.nntOrNnh)}`;

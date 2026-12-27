@@ -1,4 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
+import Nnt from '../components/Nnt';
+import { inputNnt } from '../lib/nnt';
 import FormField, { ContextFields, DirectionField, GroupSize } from '../components/FormField';
 import IconArray, { Legend } from '../components/IconArray';
 import { Context, Difference, Question, SourceNote } from '../components/Results';
@@ -147,6 +149,7 @@ export default function CompareOptionsPage({ draft }: { draft: Draft<RiskCompari
                   </div>
                   <Legend denominator={c.denominator} />
                   <Difference metrics={m} />
+                  {c.showClinical && <Nnt note={inputNnt(c, m, name)} />}
                 </section>
               );
             })}
