@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Bone, Check, ChevronLeft, ChevronRight, Droplet, Info,
-  Monitor, Scale, Activity, CalendarCheck, Repeat2, FlaskConical, Microscope, ScanLine } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Info, ListFilter, Monitor } from 'lucide-react';
+import StudyLibrary, { StudyDialog, symbols } from '../components/StudyLibrary';
 import { Link, useSearchParams } from 'react-router';
 import ExportTools from '../components/ExportTools';
 import ExternalLink from '../components/ExternalLink';
@@ -15,11 +15,6 @@ import { formatCount } from '../lib/riskMath';
 import { disclaimer, teachBack } from '../lib/riskText';
 import { drugNote, methodNote, overlap, rounding, sourcesFor, studyFigures, studyMarkdown, terms, weightText } from '../lib/studyText';
 import type { Citation, Endpoint, StudyComparison, StudyExample, Topic } from '../types/study';
-
-const symbols = {
-  typ1: Droplet, knochen: Bone, gewicht: Scale, basedow: Activity, 'gewicht-halten': Repeat2,
-  'nach-denosumab': CalendarCheck, unterfunktion: FlaskConical, phpt: ScanLine, mikrokarzinom: Microscope,
-};
 
 function SourceLink({ source }: { source: Citation }) {
   return <ExternalLink className="text-link" href={source.url}>{source.title} <ArrowUpRight /></ExternalLink>;
@@ -75,9 +70,10 @@ function OutcomeTable({ trial, endpoint, select }: TrialProps) {
   );
 }
 
-function TrialResult({ trial, endpoint, select }: TrialProps) {
+function TrialResult({ trial, endpoint, select, earlyNote }: TrialProps & { earlyNote?: string }) {
   const values = studyFigures(trial, endpoint);
   const goal = endpoint.kind === 'goal';
+  const [resultsOpen, setResultsOpen] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
 
   // Include methods even if the uncertainty disclosure was closed on screen.
@@ -97,23 +93,28 @@ function TrialResult({ trial, endpoint, select }: TrialProps) {
   return (
     <>
       <div className="visual-result">
-        {trial.endpoints.length > 1 ? (
-          <label className="picker outcome-select">
-            <span aria-hidden="true">{endpoint.label}</span>
-            <select aria-label="Ergebnis" value={endpoint.id} onChange={event => select(event.target.value)}>
-              {trial.endpoints.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label>
-        ) : <h3>{endpoint.label}</h3>}
+        <div className="outcome-head">
+          <h3>{endpoint.label}</h3>
+          {trial.endpoints.length > 1 && (
+            <button type="button" className="results-link no-print" aria-haspopup="dialog"
+              onClick={() => setResultsOpen(true)}>
+              <ListFilter />Ergebnisse ({trial.endpoints.length})
+            </button>
+          )}
+        </div>
+        {resultsOpen && (
+          <StudyDialog title="Ergebnisse & Teilgruppen" close={() => setResultsOpen(false)}>
+            <div className="dialog-scroll">
+              <p className="study-label">{trial.study} · {trial.name}</p>
+              <OutcomeTable trial={trial} endpoint={endpoint} select={id => {
+                setResultsOpen(false);
+                select(id);
+              }} />
+            </div>
+          </StudyDialog>
+        )}
         {endpoint.subgroup && <p className="subgroup">Teilgruppe: {endpoint.subgroup}</p>}
         <p className="when">{values.period} · {endpoint.values.type === 'estimate' ? 'geschätzt und gerundet' : 'gerundet'}</p>
-        <div className={'difference ' + values.effect}>
-          <div>
-            <small>{trial.treatment} gegenüber {trial.control}</small>
-            <span>{values.change} je {formatCount(trial.per)}</span>
-          </div>
-          <span className="points">{values.points}</span>
-        </div>
         {endpoint.inconclusive && <p className="limit"><Info />Der Unterschied ist statistisch nicht gesichert.</p>}
         {trial.design === 'cohort' && <p className="limit"><Info />Beobachtung, kein Nachweis einer Wirkung.</p>}
         <div className="pair">
@@ -121,13 +122,22 @@ function TrialResult({ trial, endpoint, select }: TrialProps) {
           <IconArray label={trial.treatment} denominator={trial.per} events={values.b} goal={goal} />
         </div>
         <Legend denominator={trial.per} goal={goal} />
+        <div className={'difference ' + values.effect}>
+          <div>
+            <small>{trial.treatment} gegenüber {trial.control}</small>
+            <span>{values.change} je {formatCount(trial.per)}</span>
+          </div>
+          <span className="points">{values.points}</span>
+        </div>
         {values.warning && <p className="small-note">{values.warning}</p>}
         {!values.warning && values.roundedApart && <p className="small-note">{rounding}</p>}
         {endpoint.kind === 'harm' && <p className="small-note">Unerwünschtes Ereignis. Ein zeitlicher Zusammenhang beweist keine Ursache.</p>}
+        {earlyNote && <p className="topic-note">{earlyNote}</p>}
         <p className="original-values">{values.original}</p>
         <Nnt note={values.nnt} />
         <SourceLink source={endpoint.source ?? trial.source} />
       </div>
+      <p className="study-disclaimer">{disclaimer}</p>
       {trial.followUp?.map(note => (
         <section key={note.title} className="follow-up">
           <h3>{note.title}</h3>
@@ -180,25 +190,14 @@ function ExamplePicker({ topic, selected, pick }: {
         </div>
       )}
       {choices.length > 1 && (
-        <>
-          <div className="study-list" role="group" aria-label="Beispiel wählen">
-            <h2>Beispiele</h2>
-            {choices.map(e => (
-              <button type="button" key={e.id} aria-pressed={e === selected} onClick={() => pick(e)}>
-                <span>{e.name}{' '}<small>{e.study}</small></span>{e === selected ? <Check /> : <ChevronRight />}
-              </button>
-            ))}
-          </div>
-          <label className="picker example-select">
-            <span aria-hidden="true">{selected.name}</span>
-            <select aria-label="Beispiel" value={selected.id} onChange={event => {
-              const chosen = choices.find(item => item.id === event.target.value);
-              if (chosen) pick(chosen);
-            }}>
-              {choices.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
-          </label>
-        </>
+        <div className="study-list" role="group" aria-label="Beispiel wählen">
+          <h2>Beispiele</h2>
+          {choices.map(e => (
+            <button type="button" key={e.id} aria-pressed={e === selected} onClick={() => pick(e)}>
+              <span>{e.name}{' '}<small>{e.study}</small></span>{e === selected ? <Check /> : <ChevronRight />}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -215,6 +214,7 @@ export default function StudiesPage() {
   const [params, setParams] = useSearchParams();
   const { topic, example, endpoint, invalid } = resolveStudy(params);
   const [present, setPresent] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [graphics, setGraphics] = useState(true);
   const previous = useRef(new Map<string, URLSearchParams>());
   const toggle = useRef<HTMLButtonElement>(null);
@@ -245,6 +245,22 @@ export default function StudiesPage() {
     setParams(previous.current.get(item.id) ?? studyParams(item));
   }
 
+  function pick(item: Topic, choice: StudyExample, target?: string) {
+    if (!invalid) {
+      previous.current.set(topic.id, studyParams(topic, example, endpoint?.id));
+    }
+    const last = previous.current.get(item.id);
+    const sameDose = item.id === 'gewicht' && choice.design === 'trial' && example.design === 'trial'
+      && choice.treatment === example.treatment;
+    const keep = topic === item && (choice.study === example.study || sameDose);
+    const preferred = keep ? endpoint?.id : last?.get('beispiel') === choice.id ? last.get('ziel') : undefined;
+    if (choice !== example || invalid || target) {
+      setParams(studyParams(item, choice, target ?? preferred ?? undefined));
+    }
+    setLibraryOpen(false);
+    window.scrollTo(0, 0);
+  }
+
   function showRow(id: string) {
     select(id);
     result.current?.focus({ preventScroll: true });
@@ -253,11 +269,15 @@ export default function StudiesPage() {
 
   const observation = example.design === 'observation';
   const earlyNote = topic.id === 'typ1' || topic.id === 'basedow' || topic.id === 'nach-denosumab';
+  const weightGroup = topic.id === 'gewicht' && example.design === 'trial'
+    ? weightGroups.find(group => group.examples.includes(example)) : undefined;
   const analysis = !observation && endpoint ? { trial: example, endpoint, select } : null;
   return (
     <article className={present ? 'tool studies presenting' : 'tool studies'}>
       <div className="tool-head">
         <h1 tabIndex={-1} ref={mainTitle}>{present ? topic.title : 'Studien aus der Endokrinologie'}</h1>
+        {!present && <button type="button" aria-haspopup="dialog" className="btn primary-btn library-open"
+          onClick={() => setLibraryOpen(true)}><BookOpen />Studie wählen</button>}
         {present && !observation && (
           <label className="check no-print">
             <input type="checkbox" checked={graphics} onChange={event => setGraphics(event.target.checked)} />
@@ -274,28 +294,10 @@ export default function StudiesPage() {
           {present ? <><ChevronLeft />Zur Auswahl</> : <><Monitor />Gesprächsansicht</>}
         </button>
       </div>
-      <p className="study-disclaimer">{disclaimer}</p>
-      {!present && (
-        <div className="topics no-print" role="group" aria-label="Erkrankung">
-          <label className="picker topic-select">
-            <span aria-hidden="true">Thema: {topic.title}</span>
-            <select aria-label="Thema" value={topic.id} onChange={event => {
-              const chosen = topics.find(item => item.id === event.target.value);
-              if (chosen) chooseTopic(chosen);
-            }}>
-              {topics.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-            </select>
-          </label>
-          {topics.map(item => {
-            const Symbol = symbols[item.id];
-            return (
-              <button key={item.id} type="button" aria-pressed={topic === item}
-                onClick={() => chooseTopic(item)}>
-                <Symbol />{item.title}
-              </button>
-            );
-          })}
-        </div>
+      {libraryOpen && (
+        <StudyDialog title="Studie wählen" close={() => setLibraryOpen(false)}>
+          <StudyLibrary current={example} pick={pick} />
+        </StudyDialog>
       )}
       {invalid && (
         <div className="invalid-study" role="alert">
@@ -310,27 +312,32 @@ export default function StudiesPage() {
           <p role="status" className="sr-only" aria-atomic="true">{announcement(example, endpoint)}</p>
           <div className="study-layout">
             {!present && (
-              <aside className="study-choices" aria-label="Studienauswahl">
-                <ExamplePicker topic={topic} selected={example} pick={item => {
-                  if (item === example) return;
-                  const sameDose = item.design === 'trial' && example.design === 'trial'
-                    && item.treatment === example.treatment && topic.id === 'gewicht';
-                  const keep = item.study === example.study || sameDose;
-                  setParams(studyParams(topic, item, keep ? endpoint?.id : undefined));
-                }} />
-                <div className={earlyNote ? 'topic-note' : 'topic-note secondary-note'}>
-                  <h2>{topic.title}</h2><p>{topic.note}</p>
+              <aside className="study-choices no-print" aria-label="Studienauswahl">
+                <div className="topics" role="group" aria-label="Erkrankung">
+                  {topics.map(item => {
+                    const Symbol = symbols[item.id];
+                    return (
+                      <button key={item.id} type="button" aria-pressed={topic === item}
+                        onClick={() => chooseTopic(item)}>
+                        <Symbol />{item.title}
+                      </button>
+                    );
+                  })}
                 </div>
+                <ExamplePicker topic={topic} selected={example} pick={choice => pick(topic, choice)} />
               </aside>
             )}
             <div className="study-body">
-              <div className="study-label">{example.study} · {observation ? 'Ohne vergleichbare Kontrolle'
-                : example.design === 'cohort' ? 'Beobachtungsstudie' : 'Randomisierte Studie'}</div>
+              <div className="study-label">
+                {!present && <span>{topic.title} · </span>}
+                <span>{example.study} · {observation ? 'Ohne vergleichbare Kontrolle'
+                  : example.design === 'cohort' ? 'Beobachtungsstudie' : 'Randomisierte Studie'}</span>
+              </div>
               <h2 tabIndex={-1} ref={result}>{example.name}</h2>
-              {present && earlyNote && <p className="present-note">{topic.note}</p>}
-              <p className="study-population">{example.population}</p>
+              {weightGroup && <p className="study-group">{weightGroup.title}</p>}
               {observation ? (
                 <div className="observed">
+                  <p>{example.population}</p>
                   <strong>{example.result}</strong>
                   <p>{example.followUp}</p>
                   <p>{noComparison}</p>
@@ -338,12 +345,13 @@ export default function StudiesPage() {
                 </div>
               ) : analysis && (
                 <ShowGraphics.Provider value={!present || graphics}>
-                  <TrialResult {...analysis} />
+                  <TrialResult {...analysis} earlyNote={earlyNote ? topic.note : undefined} />
                 </ShowGraphics.Provider>
               )}
+              {observation && <p className="study-disclaimer">{disclaimer}</p>}
               <section className="clinical-context">
                 <h3>Was bedeuten die Zahlen?</h3>
-                {!earlyNote && <p className={present ? '' : 'mobile-note'}>{topic.note}</p>}
+                {(observation || !earlyNote) && <p>{topic.note}</p>}
                 <p>{example.context}</p>
                 <p>{example.caution}</p>
                 {topic.id === 'basedow' && <p>{methodNote}</p>}

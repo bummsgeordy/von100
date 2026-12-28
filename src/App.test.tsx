@@ -231,12 +231,50 @@ describe('Validierung, Darstellungen und Export', () => {
 });
 
 describe('Studien in der Sprechstunde', () => {
+  beforeEach(() => {
+    // jsdom does not implement native modal dialogs or focus restoration.
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; };
+  });
+
+  const dialog = () => within(screen.getByRole('dialog'));
+
   it('öffnet die neue Themenauswahl auch auf kleinen Bildschirmen mit der passenden Teilgruppe', () => {
     visit('/studien');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Thema' }), { target: { value: 'phpt' } });
+    expect(screen.queryByRole('combobox')).toBeNull();
+    press('Studie wählen');
+    fireEvent.click(dialog().getByRole('button', { name: /Nebenschilddrüsen/ }));
+    fireEvent.click(dialog().getByRole('button', { name: /Milder primärer Hyperparathyreoidismus/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.querySelector('.nnt')?.textContent).toContain('128 Personen');
     expect(download()).toContain('21 von 64');
     expect(download()).not.toContain('Teplizumab');
+  });
+
+  it('findet eine Untergruppe direkt und behält die Auswahl beim Schließen', () => {
+    visit('/studien?thema=nach-denosumab');
+    button('Studie wählen').focus();
+    press('Studie wählen');
+    const search = dialog().getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'xyz123' } });
+    expect(dialog().getByRole('status').textContent).toContain('Keine passenden Studien');
+    fireEvent.change(search, { target: { value: 'huftbruch ab 75' } });
+    fireEvent.click(dialog().getByRole('button', { name: /FREEDOM · Hüftbruch · ab 75/ }));
+    expect(document.activeElement).toBe(button('Studie wählen'));
+    expect(download()).toContain('NNTB ≈ 72');
+    press('Ergebnisse (7)');
+    expect(dialog().getByRole('button', { name: 'Hüftbruch · ab 75 Jahren' }).getAttribute('aria-pressed')).toBe('true');
+    press('Schließen');
+    expect(document.querySelector('.nnt')?.textContent).toContain('2.471 Frauen');
+  });
+
+  it('verwechselt die Dosis nicht mit einer Studiennummer oder 15 mg', () => {
+    visit('/studien');
+    press('Studie wählen');
+    fireEvent.change(dialog().getByRole('searchbox'), { target: { value: 'tirzepatid 5 mg' } });
+    expect(dialog().getByText(/Tirzepatid 5 mg oder Placebo/)).toBeTruthy();
+    expect(dialog().queryByText(/Tirzepatid 15 mg oder Placebo/)).toBeNull();
+    expect(dialog().queryByText(/SURMOUNT-5/)).toBeNull();
   });
 
   it('wechselt zwischen Gewichtsplateau und Sicherheitsgruppe ohne veraltete Nenner', () => {
@@ -329,9 +367,10 @@ describe('Studien in der Sprechstunde', () => {
     expect(download()).toContain('26 von 44');
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Beispiel' })).toBeNull();
-    const outcome = screen.getByRole('combobox', { name: 'Ergebnis' });
+    const outcome = button('Ergebnisse (3)');
     outcome.focus();
-    fireEvent.change(outcome, { target: { value: 'ausschlag' } });
+    fireEvent.click(outcome);
+    fireEvent.click(dialog().getByRole('button', { name: 'Hautausschlag' }));
     expect(document.activeElement).toBe(outcome);
     expect(screen.getByRole('figure', { name: /Placebo 0 von 100/ })).toBeTruthy();
     expect(download()).toContain('28 Tage nach der letzten Infusion');
@@ -345,7 +384,7 @@ describe('Studien in der Sprechstunde', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tirzepatid 10 mg oder Placebo/ }));
     expect(screen.getByText(/212 von 636/)).toBeTruthy();
     expect(download()).toContain('## Übelkeit');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Beispiel' }), { target: { value: 'step-1' } });
+    press('Semaglutid 2,4 mg oder Placebo STEP 1');
     expect(screen.getByText(/612 von 1.212/)).toBeTruthy();
     press('Übelkeit');
     expect(screen.getByText(/577 von 1.306/)).toBeTruthy();
@@ -388,7 +427,7 @@ describe('Studien in der Sprechstunde', () => {
     const drugs = within(screen.getByRole('group', { name: 'Wirkstoff' }));
     expect(drugs.getAllByRole('button')).toHaveLength(6);
     press('Zoledronat');
-    expect(within(screen.getByRole('combobox', { name: 'Beispiel' })).getAllByRole('option')).toHaveLength(3);
+    expect(within(screen.getByRole('group', { name: 'Beispiel wählen' })).getAllByRole('button')).toHaveLength(3);
     press('Zoledronat · Männer mit Osteoporose Boonen · 2012');
     expect(download()).toContain('28 von 574');
     press('Denosumab');
