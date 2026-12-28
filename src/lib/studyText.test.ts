@@ -5,7 +5,7 @@ import { estimateNnt, noComparison } from './nnt';
 import { noCases, roundedMatch, sourcesFor, studyFigures, studyMarkdown } from './studyText';
 
 const all = topics.flatMap(topic => topic.examples);
-const trials = all.filter(t => t.design === 'trial');
+const trials = all.filter(t => t.design !== 'observation');
 
 function result(id: string, outcome: string) {
   const trial = trials.find(example => example.id === id)!;
@@ -20,7 +20,7 @@ describe('Quellen und Datengrenzen', () => {
         const sources = sourcesFor(topic, example);
         expect(new Set(sources.map(s => s.url)).size).toBe(sources.length);
         for (const citation of sources) expect(new URL(citation.url).protocol).toBe('https:');
-        if (example.design !== 'trial') {
+        if (example.design === 'observation') {
           const note = studyMarkdown(topic, example);
           expect(note).toContain(example.result);
           for (const citation of sources) expect(note).toContain(citation.url);
@@ -64,11 +64,17 @@ describe('Quellen und Datengrenzen', () => {
           }
           if (figures.warning) expect(note).toContain(figures.warning);
           for (const part of [example.population, endpoint.label, figures.period, figures.original, endpoint.method,
-            endpoint.uncertainty, example.caution, (endpoint.source ?? example.source).url, disclaimer, reviewed]) {
+            endpoint.uncertainty, example.caution, (endpoint.source ?? example.source).url, disclaimer, topic.reviewed ?? reviewed]) {
             expect(note).toContain(part);
           }
           expect(note).not.toMatch(/NaN|undefined|Infinity/);
           expect(note).toContain(figures.nnt.label);
+          if (example.design === 'cohort') {
+            expect(note).toContain(example.noNntReason);
+            expect(figures.effect).toBe('equal');
+            expect(note).not.toMatch(/NNT[BH] ≈/);
+          }
+          if (endpoint.interpretation) expect(note).toContain(endpoint.interpretation);
           expect(figures.nnt.population).toContain(example.population);
           if (endpoint.subgroup) expect(figures.nnt.population).toContain(endpoint.subgroup);
           expect(figures.nnt.comparison).toContain(figures.period);
@@ -86,6 +92,38 @@ describe('Quellen und Datengrenzen', () => {
 });
 
 describe('Häufigkeiten aus den Publikationen', () => {
+  it.each([
+    ['step-4', 'zunahme', 82, 15, 'NNTB ≈ 2'],
+    ['step-4', 'magen-darm', 26, 42, 'NNTH ≈ 7'],
+    ['step-4', 'uebelkeit', 5, 14, 'NNTH ≈ 11'],
+    ['step-4', 'abbruch', 2, 2, 'NNTH ≈ 524'],
+    ['surmount-4', 'halten', 17, 90, 'NNTB ≈ 2'],
+    ['surmount-4', 'durchfall', 5, 11, 'NNTH ≈ 17'],
+    ['surmount-4', 'uebelkeit', 3, 8, 'NNTH ≈ 19'],
+    ['surmount-4', 'abbruch', 1, 2, 'NNTH ≈ 112'],
+    ['surmount-4', 'schwer', 3, 3, 'Keine endliche NNT'],
+    ['maintain-5', 'halten', 10, 42, 'NNTB ≈ 4'],
+    ['maintain-mtd', 'halten', 10, 78, 'NNTB ≈ 2'],
+    ['maintain-5', 'uebelkeit', 2, 4, 'NNTH ≈ 50'],
+    ['maintain-mtd', 'uebelkeit', 2, 6, 'NNTH ≈ 29'],
+    ['maintain-5', 'durchfall', 1, 5, 'NNTH ≈ 27'],
+    ['maintain-mtd', 'durchfall', 1, 7, 'NNTH ≈ 17'],
+    ['maintain-5', 'erbrechen', 0, 1, 'NNTH ≈ 142'],
+    ['maintain-mtd', 'erbrechen', 0, 6, 'NNTH ≈ 16'],
+    ['dst', 'wirbel', 0, 4, 'NNTH ≈ 26'],
+    ['trust', 'koerperlich', 37, 44, 'NNTH ≈ 15'],
+    ['trust', 'geistig', 18, 16, 'NNTB ≈ 49'],
+    ['siph', 'bruch', 33, 28, 'NNTB ≈ 22'],
+    ['siph', 'sterblichkeit', 7, 8, 'NNTH ≈ 89'],
+    ['steine', 'alle', 41, 54, 'Keine belastbare NNT'],
+    ['steine', 'vorsteine', 164, 179, 'Keine belastbare NNT'],
+    ['kuma', 'knoten-10', 11, 4, 'Keine belastbare NNT'],
+    ['kuma', 'knoten-20', 17, 7, 'Keine belastbare NNT'],
+    ['kim', 'rueckfall', 12, 37, 'NNTH ≈ 41'],
+  ] as const)('prüft Häufigkeiten und NNT für %s, %s', (example, id, a, b, label) => {
+    expect(result(example, id)).toMatchObject({ a, b, nnt: { label } });
+  });
+
   it('berechnet mit ursprünglichen Nennern, auch bei gleicher gerundeter Grafik', () => {
     expect(result('surmount-5', 'ziel-15').nnt.label).toBe('NNTB ≈ 5');
     expect(result('surmount-5', 'uebelkeit').nnt.label).toBe('NNTB ≈ 121');

@@ -231,6 +231,54 @@ describe('Validierung, Darstellungen und Export', () => {
 });
 
 describe('Studien in der Sprechstunde', () => {
+  it('öffnet die neue Themenauswahl auch auf kleinen Bildschirmen mit der passenden Teilgruppe', () => {
+    visit('/studien');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Thema' }), { target: { value: 'phpt' } });
+    expect(document.querySelector('.nnt')?.textContent).toContain('128 Personen');
+    expect(download()).toContain('21 von 64');
+    expect(download()).not.toContain('Teplizumab');
+  });
+
+  it('wechselt zwischen Gewichtsplateau und Sicherheitsgruppe ohne veraltete Nenner', () => {
+    visit('/studien?thema=gewicht-halten&beispiel=maintain-5');
+    expect(document.querySelector('.nnt')?.textContent).toContain('Nur bei Gewichtsplateau');
+    press('Übelkeit');
+    expect(document.querySelector('.nnt')?.textContent).toContain('auch ohne Gewichtsplateau');
+    expect(screen.getByText(/6 von 142/)).toBeTruthy();
+    press('Tirzepatid: bei 10 oder 15 mg bleiben oder absetzen SURMOUNT-MAINTAIN');
+    expect(screen.getByText(/8 von 139/)).toBeTruthy();
+    expect(download()).toContain('## Übelkeit');
+  });
+
+  it('trennt nicht randomisierte Vergleiche von der Operationsfrage', () => {
+    visit('/studien?thema=mikrokarzinom');
+    press('Lymphknotenbefall oder Rückfall · 20 Jahre');
+    expect(screen.getByRole('figure', { name: /Erst überwachen 17 von/ })).toBeTruthy();
+    expect(download()).not.toMatch(/NNT[BH] ≈/);
+    expect(document.querySelector('.nnt')?.textContent).toContain('wählten ihre Behandlung selbst');
+    press('Bei Operation: zusätzlich Lymphknoten entfernen? Kim et al. · 2020');
+    expect(download()).toContain('NNTH ≈ 41');
+    expect(download()).not.toContain('Kuma Hospital');
+    press('Nebenschilddrüsen');
+    expect(download()).toContain('21 von 64');
+    press('Tod jeglicher Ursache');
+    expect(document.querySelector('.nnt')?.textContent).toContain('NNTH ≈ 89');
+    press('Nierensteine mit oder ohne Operation Seib et al. · 2021');
+    expect(download()).not.toMatch(/NNT[BH] ≈/);
+  });
+
+  it('erläutert nicht gesicherte Ergebnisse und ungleiche Beobachtungszeiten', () => {
+    visit('/studien');
+    press('TSH erhöht');
+    expect(document.querySelector('.nnt')?.textContent).toContain('33 von 111');
+    press('Nach Denosumab');
+    expect(download()).toContain('3 von 76');
+    press('Mehrere Wirbelbrüche nach dem Absetzen FREEDOM · Nachanalyse 2022');
+    expect(download()).toContain('34 von 475');
+    expect(screen.queryByRole('figure')).toBeNull();
+    expect(download()).not.toMatch(/NNT[BH] ≈/);
+  });
+
   it('kopiert nur die gewählte Studie und behält bei Themenwechsel das Ergebnis', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
@@ -391,6 +439,8 @@ describe('Studien in der Sprechstunde', () => {
 describe('Zugängliche Seitenstruktur', () => {
   it.each(['/', '/risk-builder', '/compare', '/studien', '/studien?thema=gewicht', '/studien?thema=basedow',
     '/studien?thema=knochen&beispiel=active&ziel=andere',
+    '/studien?thema=gewicht-halten', '/studien?thema=nach-denosumab', '/studien?thema=unterfunktion',
+    '/studien?thema=phpt', '/studien?thema=mikrokarzinom',
     '/evidence', '/evidence?thema=studie', '/about'])(
     'prüft Beschriftungen, ARIA und Struktur auf %s', async path => {
       visit(path);

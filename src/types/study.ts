@@ -1,4 +1,5 @@
-export type TopicId = 'typ1' | 'knochen' | 'gewicht' | 'basedow';
+export type TopicId = 'typ1' | 'knochen' | 'gewicht' | 'basedow'
+  | 'gewicht-halten' | 'nach-denosumab' | 'unterfunktion' | 'phpt' | 'mikrokarzinom';
 
 export interface Citation {
   title: string;
@@ -22,6 +23,7 @@ export interface Endpoint {
   method: string;
   uncertainty: string;
   inconclusive?: boolean;
+  interpretation?: string;
   source?: Citation;
 }
 
@@ -36,17 +38,27 @@ interface Example {
   references?: Citation[];
 }
 
-export interface Trial extends Example {
-  design: 'trial';
+interface Comparison extends Example {
   control: string;
   treatment: string;
   period: string;
   per: 100 | 1000;
   endpoints: [Endpoint, ...Endpoint[]];
-  meanWeight?: { control: number; treatment: number; difference: string };
+  meanWeight?: { control: number; treatment: number; difference: string; population?: string };
   // Follow-up with different observation times cannot be shown as a fixed-period risk.
   followUp?: { title: string; text: string; source: Citation }[];
 }
+
+export interface Trial extends Comparison {
+  design: 'trial';
+}
+
+export interface Cohort extends Comparison {
+  design: 'cohort';
+  noNntReason: string;
+}
+
+export type StudyComparison = Trial | Cohort;
 
 export interface Observation extends Example {
   design: 'observation';
@@ -54,12 +66,13 @@ export interface Observation extends Example {
   followUp: string;
 }
 
-export type StudyExample = Trial | Observation;
+export type StudyExample = StudyComparison | Observation;
 
 export interface Topic {
   id: TopicId;
   title: string;
   note: string;
+  reviewed?: string;
   examples: [StudyExample, ...StudyExample[]];
   guidance: Citation[];
 }

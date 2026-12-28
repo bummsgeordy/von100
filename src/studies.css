@@ -1,12 +1,12 @@
 .studies { color: var(--text); }
 .studies .tool-head h1:focus, .study-body h2:focus { outline: none; }
 .studies .study-disclaimer { max-width: 103ch; }
-.topics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 1.6rem; border-bottom: 1px solid var(--line); }
+.topics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 1.3rem; }
 .topics button {
-  display: flex; align-items: center; justify-content: center; gap: .55rem;
-  color: var(--text); font-weight: 610; padding: .8rem .35rem; min-height: 48px;
+  display: flex; align-items: center; gap: .55rem; text-align: left;
+  color: var(--text); font-weight: 610; padding: .55rem .65rem; min-height: 46px; border-bottom: 1px solid var(--line);
 }
-.topics button svg { width: 1.3rem; height: 1.3rem; }
+.topics button svg { width: 1.2rem; height: 1.2rem; color: var(--accent); flex-shrink: 0; }
 .topics button:hover, .study-list button:hover { background: #f5faf8; }
 .topics button[aria-pressed=true] { background: var(--wash); color: var(--accent-deep); box-shadow: inset 0 -3px var(--accent); }
 .study-layout { display: grid; grid-template-columns: minmax(275px, 30%) minmax(0, 1fr); gap: 3.25rem; align-items: start; }
@@ -31,7 +31,7 @@
   content: ''; position: absolute; height: .58rem; width: .58rem; border: solid var(--accent);
   border-width: 0 2px 2px 0; right: 1.15rem; top: 50%; transform: translateY(-70%) rotate(45deg); pointer-events: none;
 }
-.example-select { display: none; }
+.topic-select, .example-select { display: none; }
 .population-switch { margin-bottom: 1.1rem; }
 .population-switch button { font-size: .92rem; white-space: normal; line-height: 1.3; padding-inline: .35rem; }
 .drug-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .38rem; margin-bottom: 1rem; }
@@ -70,10 +70,10 @@
 .observed p { margin-block: .7rem; }
 .follow-up { margin-top: 1.25rem; break-inside: avoid; }
 .follow-up p { margin-block: .45rem .15rem; }
-.study-body .design-note, .research-ideas { margin-block: 1.35rem; border-block: 1px solid var(--line); }
-.study-body summary, .research-ideas summary { padding-block: .95rem; }
-.study-body .design-note[open], .research-ideas[open] { padding-bottom: 1rem; }
-.study-body .design-note p, .research-ideas p { font-size: .97rem; }
+.study-body .design-note { margin-block: 1.35rem; border-block: 1px solid var(--line); }
+.study-body summary { padding-block: .95rem; }
+.study-body .design-note[open] { padding-bottom: 1rem; }
+.study-body .design-note p { font-size: .97rem; }
 .study-body p + p, .clinical-context p { margin-top: .6rem; }
 .study-body .question { display: flex; gap: .65rem; margin-block: 1.35rem; color: var(--blue); font-size: 1.08rem; font-weight: 570; }
 .study-body .clinical-context { margin-top: 1.45rem; }
@@ -94,9 +94,6 @@
 .reference-list { display: flex; flex-wrap: wrap; column-gap: 1.15rem; row-gap: .55rem; margin-block: .6rem 1.2rem; }
 .reference-list a { max-width: 100%; font-size: .92rem; }
 .study-more > a { margin-right: 1.65rem; margin-bottom: .45rem; }
-.research-ideas ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 2rem; margin-top: 1.2rem; }
-.research-ideas h3 { font-size: 1.05rem; }
-.research-ideas .reference-list { margin-bottom: 0; }
 .invalid-study { padding-block: 1rem; }
 .studies.presenting .study-layout { display: block; margin-top: 1.2rem; }
 .studies.presenting .study-body { margin-inline: auto; max-width: 890px; }
@@ -149,8 +146,9 @@
 @media (max-width: 640px) {
   .studies { margin-top: 1rem; }
   .studies .study-disclaimer { font-size: .87rem; line-height: 1.43; }
-  .topics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem; }
-  .topics button { justify-content: start; padding: .62rem .4rem; min-height: 44px; }
+  .topics { display: block; margin-bottom: .7rem; }
+  .topic-select { display: block; background: var(--wash); color: var(--accent-deep); }
+  .topics button { display: none; }
   .study-body .visual-result h3 { font-size: 1.18rem; }
   .study-body .difference { flex-direction: column; align-items: flex-start; gap: .24rem; }
   .study-body .original-values, .study-body .group-name, .study-body .when { font-size: .94rem; }
@@ -162,7 +160,6 @@
   .trial-table th:first-child { width: 46%; }
   .trial-table button { gap: .1rem; padding-block: .32rem; }
   .mean-weight, .observed { padding-inline: .9rem; }
-  .research-ideas ul { grid-template-columns: minmax(0, 1fr); }
   .study-body .outcome-select { width: 100%; font-size: 1rem; }
   .studies.presenting .tool-head { flex-wrap: wrap; }
   .studies.presenting .tool-head h1 { width: 100%; }
@@ -170,8 +167,6 @@
   .studies.presenting .study-body h2 { scroll-margin-block-start: 7rem; }
 }
 @media (max-width: 380px) {
-  .topics button { font-size: .89rem; }
-  .topics button svg { display: none; }
   .study-body .frequency-number { font-size: .95rem; }
   .study-body .frequency-number strong { font-size: 1.36rem; }
   .trial-table button svg { display: none; }

@@ -120,7 +120,10 @@ export default function EvidencePage() {
           <section className="reading-note">
             <h2><Scale />Aus der Praxis</h2>
             <p><Link to="/studien">Endokrinologische Studien <ArrowRight /></Link><br />
-              Typ-1-Diabetes, Osteoporose, Adipositas und Morbus Basedow.</p>
+              Typ-1-Diabetes, Gewicht und Gewichtserhalt, Osteoporose und die Zeit nach Denosumab,
+              Schilddrüse und Nebenschilddrüsen.</p>
+            <p>Wer eine Behandlung selbst wählt, kann ein anderes Ausgangsrisiko haben.
+              Für solche Beobachtungen zeigen wir die Häufigkeiten ohne NNT.</p>
             <p>Weniger Gefäßereignisse, mehr Blutungen. Was bedeuten die Ergebnisse der ASCEND-Studie für das Gespräch?</p>
             <Link to="/evidence?thema=studie">Studienbeispiel ansehen <ArrowRight /></Link>
           </section>

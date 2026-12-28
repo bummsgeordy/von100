@@ -12,13 +12,13 @@ Wie viel sind „30 % weniger Risiko“? Bei 10 von 100 Menschen sind es 3 wenig
 
 1. **Risiko erklären** zeigt ein Ereignis für zwei vergleichbare Gruppen im selben Zeitraum. Beispiel auf der Startseite verändern oder direkt eigene Zahlen eintragen.
 2. **Optionen vergleichen** stellt mindestens zwei Möglichkeiten derselben Vergleichsgruppe gegenüber. Die Tabelle zeigt beide Ereignisse für alle Gruppen. Die Grafiken zeigen jeweils eine Option gegen den gemeinsamen Ausgangswert.
-3. **Studien** bietet vorausgefüllte, nicht veränderbare Beispiele zu Typ-1-Diabetes, Osteoporose, Adipositas und Morbus Basedow. Erkrankung, Studie und Ergebnis wählen. Ein Klick in die Ergebnistabelle wechselt die Grafik. „Studienlink kopieren“ erzeugt einen direkten Link zur gewählten Frage, ohne eigene Eingaben. [Datenbasis und Grenzen](docs/studien.md).
+3. **[Studien](https://bummsgeordy.github.io/von100/#/studien)** bietet 39 feste Beispiele zu neun Themen. Zu Typ-1-Diabetes, Osteoporose, Adipositas und Morbus Basedow kommen Gewichtserhalt, Anschlussbehandlung nach Denosumab, subklinische Hypothyreose, primärer Hyperparathyreoidismus und papilläres Schilddrüsenmikrokarzinom. Thema, Beispiel und Ergebnis wählen. Ein Klick in die Ergebnistabelle wechselt die Grafik. „Studienlink kopieren“ erzeugt einen direkten Link zur gewählten Frage, ohne eigene Eingaben. [Originalquellen und Grenzen](docs/studien.md).
 4. **Gesprächsansicht** blendet die Auswahl bzw. das Formular aus. Die Grafiken lassen sich abschalten. Mit „Zur Auswahl“, „Zur Eingabe“ oder der Escape-Taste geht es zurück. Drucken, Kopieren und Markdown-Export enthalten den Hinweis zur ärztlichen Prüfung.
 5. **Wissen & Quellen** erklärt die Begriffe und zeigt ein festes [Studienbeispiel zu ASS bei Diabetes](docs/evidenz.md#studienbeispiel-ascend). Alle veränderbaren Beispiele sind erfunden und keine Therapiedaten.
 
 Für den Einsatz im Gespräch zuerst Studiengruppe, Vergleich, Zeitraum, Unsicherheit und aktuelle Fachinformation prüfen. Der Zeitverlauf ohne Behandlung bei neu diagnostiziertem Morbus Basedow lässt sich aus den gefundenen Daten nicht verlässlich gegen Thiamazol oder Carbimazol verrechnen. Deshalb gibt es dafür keine fingierte Vergleichsgrafik.
 
-Unter den Grafiken stehen standardmäßig **NNTB** (zusätzlicher Nutzen) oder **NNTH** (zusätzlicher Schaden), Personengruppe, Ausgangswert, Vergleich und Zeitraum. Bei gleichem Risiko gibt es keine endliche NNT. Ohne Kontrollgruppe lässt sich kein solcher Unterschied bestimmen. [Rechenweg und Grenzen](docs/evidenz.md#rechenwege).
+Unter den Grafiken stehen standardmäßig **NNTB** (zusätzlicher Nutzen) oder **NNTH** (zusätzlicher Schaden), Personengruppe, Ausgangswert, Vergleich und Zeitraum. Bei statistisch unsicheren Ergebnissen sind das Rechenwerte, keine Wirkungsnachweise. Gleiche Anteile ergeben keine endliche NNT. Bei fehlender Kontrolle oder nicht vergleichbaren Beobachtungsgruppen steht anstelle einer Zahl die Begründung. [Rechenweg und Grenzen](docs/evidenz.md#rechenwege).
 
 ### Eigene Zahlen
 

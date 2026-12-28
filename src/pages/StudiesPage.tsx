@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bone, Check, ChevronLeft, ChevronRight, Droplet, Info,
-  Monitor, Scale, Activity } from 'lucide-react';
+  Monitor, Scale, Activity, CalendarCheck, Repeat2, FlaskConical, Microscope, ScanLine } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import ExportTools from '../components/ExportTools';
 import ExternalLink from '../components/ExternalLink';
@@ -8,40 +8,25 @@ import IconArray, { Legend, ShowGraphics } from '../components/IconArray';
 import { Question } from '../components/Results';
 import Nnt from '../components/Nnt';
 import { noComparison } from '../lib/nnt';
-import { proposals, resolveStudy, reviewed, studyParams, topics } from '../data/studies';
+import { resolveStudy, reviewed, studyParams, topics } from '../data/studies';
 import { boneGroups } from '../data/studies/bones';
 import { weightGroups } from '../data/studies/weight';
 import { formatCount } from '../lib/riskMath';
 import { disclaimer, teachBack } from '../lib/riskText';
 import { drugNote, methodNote, overlap, rounding, sourcesFor, studyFigures, studyMarkdown, terms, weightText } from '../lib/studyText';
-import type { Citation, Endpoint, StudyExample, Topic, Trial } from '../types/study';
+import type { Citation, Endpoint, StudyComparison, StudyExample, Topic } from '../types/study';
 
-const symbols = { typ1: Droplet, knochen: Bone, gewicht: Scale, basedow: Activity };
+const symbols = {
+  typ1: Droplet, knochen: Bone, gewicht: Scale, basedow: Activity, 'gewicht-halten': Repeat2,
+  'nach-denosumab': CalendarCheck, unterfunktion: FlaskConical, phpt: ScanLine, mikrokarzinom: Microscope,
+};
 
 function SourceLink({ source }: { source: Citation }) {
   return <ExternalLink className="text-link" href={source.url}>{source.title} <ArrowUpRight /></ExternalLink>;
 }
 
-function ResearchIdeas() {
-  return (
-    <details className="research-ideas no-print">
-      <summary>Weitere Forschungsfragen für die Praxis</summary>
-      <p>Vorschläge für künftige Beispiele, noch keine ausgewerteten Vergleiche.</p>
-      <ul>
-        {proposals.map(item => (
-          <li key={item.title}>
-            <h3>{item.title}</h3>
-            <p>{item.question}</p>
-            <div className="reference-list">{item.sources.map(source => <SourceLink key={source.url} source={source} />)}</div>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
 interface TrialProps {
-  trial: Trial;
+  trial: StudyComparison;
   endpoint: Endpoint;
   select: (id: string) => void;
 }
@@ -75,14 +60,16 @@ function OutcomeTable({ trial, endpoint, select }: TrialProps) {
                     </button>
                     {row.inconclusive && <small>Unterschied unsicher</small>}
                   </th>
-                  <td>{f.a}</td><td>{f.b}<small>{f.nnt.label}</small></td>
+                  <td>{f.a}</td><td>{f.b}{trial.design === 'trial' && <small>{f.nnt.label}</small>}</td>
                 </tr>
               );
             })}
           </tbody>
         ))}
       </table>
-      <p className="small-note">NNTB: zusätzlicher Nutzen. NNTH: zusätzlicher Schaden. Rechnerische Schätzwerte für die jeweilige Gruppe und Zeit, kein Wirkungsnachweis. Teilgruppen und Unsicherheit stehen beim gewählten Ergebnis.</p>
+      {trial.design === 'trial'
+        ? <p className="small-note">NNTB: zusätzlicher Nutzen. NNTH: zusätzlicher Schaden. Rechnerische Schätzwerte für die jeweilige Gruppe und Zeit, kein Wirkungsnachweis. Teilgruppen und Unsicherheit stehen beim gewählten Ergebnis.</p>
+        : <p className="small-note">Keine belastbare NNT. {trial.noNntReason}</p>}
       <p className="small-note">{overlap} {rounding}</p>
     </section>
   );
@@ -128,6 +115,7 @@ function TrialResult({ trial, endpoint, select }: TrialProps) {
           <span className="points">{values.points}</span>
         </div>
         {endpoint.inconclusive && <p className="limit"><Info />Der Unterschied ist statistisch nicht gesichert.</p>}
+        {trial.design === 'cohort' && <p className="limit"><Info />Beobachtung, kein Nachweis einer Wirkung.</p>}
         <div className="pair">
           <IconArray label={trial.control} denominator={trial.per} events={values.a} goal={goal} />
           <IconArray label={trial.treatment} denominator={trial.per} events={values.b} goal={goal} />
@@ -151,7 +139,7 @@ function TrialResult({ trial, endpoint, select }: TrialProps) {
         <div className="mean-weight">
           <h3>Mittlere Gewichtsänderung · {trial.period}</h3>
           <p>{weightText(trial)}</p>
-          <small>Geschätzte Änderung des Körpergewichts, kein Anteil von Personen.</small>
+          <small>Geschätzte Änderung des Körpergewichts, kein Anteil von Personen. {trial.meanWeight.population}</small>
         </div>
       )}
       <details className="design-note" ref={details}>
@@ -264,8 +252,8 @@ export default function StudiesPage() {
   }
 
   const observation = example.design === 'observation';
-  const earlyNote = topic.id === 'typ1' || topic.id === 'basedow';
-  const analysis = example.design === 'trial' && endpoint ? { trial: example, endpoint, select } : null;
+  const earlyNote = topic.id === 'typ1' || topic.id === 'basedow' || topic.id === 'nach-denosumab';
+  const analysis = !observation && endpoint ? { trial: example, endpoint, select } : null;
   return (
     <article className={present ? 'tool studies presenting' : 'tool studies'}>
       <div className="tool-head">
@@ -289,6 +277,15 @@ export default function StudiesPage() {
       <p className="study-disclaimer">{disclaimer}</p>
       {!present && (
         <div className="topics no-print" role="group" aria-label="Erkrankung">
+          <label className="picker topic-select">
+            <span aria-hidden="true">Thema: {topic.title}</span>
+            <select aria-label="Thema" value={topic.id} onChange={event => {
+              const chosen = topics.find(item => item.id === event.target.value);
+              if (chosen) chooseTopic(chosen);
+            }}>
+              {topics.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select>
+          </label>
           {topics.map(item => {
             const Symbol = symbols[item.id];
             return (
@@ -327,7 +324,8 @@ export default function StudiesPage() {
               </aside>
             )}
             <div className="study-body">
-              <div className="study-label">{example.study}{observation ? ' · Keine Vergleichsgruppe' : ' · Randomisierte Studie'}</div>
+              <div className="study-label">{example.study} · {observation ? 'Ohne vergleichbare Kontrolle'
+                : example.design === 'cohort' ? 'Beobachtungsstudie' : 'Randomisierte Studie'}</div>
               <h2 tabIndex={-1} ref={result}>{example.name}</h2>
               {present && earlyNote && <p className="present-note">{topic.note}</p>}
               <p className="study-population">{example.population}</p>
@@ -349,12 +347,12 @@ export default function StudiesPage() {
                 <p>{example.context}</p>
                 <p>{example.caution}</p>
                 {topic.id === 'basedow' && <p>{methodNote}</p>}
-                <p className="small-note">{drugNote}</p>
+                {topic.id !== 'phpt' && topic.id !== 'mikrokarzinom' && <p className="small-note">{drugNote}</p>}
               </section>
               <Question text={observation ? 'Was lässt sich aus dieser Beobachtung ableiten, und was bleibt offen?' : teachBack} />
               {analysis && analysis.trial.endpoints.length > 1 && <OutcomeTable {...analysis} select={showRow} />}
               <section className="study-sources">
-                <h3>Quellen und Einordnung · {reviewed}</h3>
+                <h3>Quellen und Einordnung · {topic.reviewed ?? reviewed}</h3>
                 <div className="reference-list">{sourcesFor(topic, example).map(s => <SourceLink key={s.url} source={s} />)}</div>
               </section>
               <ExportTools markdown={studyMarkdown(topic, example, endpoint)}
@@ -364,7 +362,6 @@ export default function StudiesPage() {
           </div>
           {!present && (
             <div className="study-more no-print">
-              <ResearchIdeas />
               <Link className="text-link" to="/evidence?thema=studie">ASS bei Diabetes · ASCEND <ArrowRight /></Link>
               <Link className="text-link" to="/evidence">Wissen & Quellen <ArrowRight /></Link>
             </div>

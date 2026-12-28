@@ -36,7 +36,7 @@ Beispiel für dasselbe relative Risiko 0,7 über fünf Jahre: Bei 10 statt 7 Ere
 
 **von100 ist ein Hobbyprojekt nach bestem Wissen und Gewissen. Keine ärztliche Beratung. Diese Seite darf keine Therapieentscheidung begründen. Jede Entscheidung muss individuell ärztlich geprüft werden.**
 
-Die gesonderte [Dokumentation der Studien](studien.md) enthält Rechercheweg, Gruppen, Endpunkte und Quellen zu Typ-1-Diabetes, Osteoporose, Adipositas und Morbus Basedow. Die App rechnet hier mit den tatsächlichen Nennern jeder Gruppe oder den publizierten Anteilen. Sie rundet die beiden Gruppenwerte und ihre Differenz unabhängig. Damit unterscheidet sich diese Anzeige von den Eingabefeldern mit exakt normierten ganzen Zahlen. Nicht vergleichbare Beobachtungen werden nur beschrieben.
+Die [Dokumentation der Studien](studien.md) enthält Rechercheweg, Gruppen, Endpunkte und Originalquellen zu neun endokrinologischen Themen. Die App rechnet mit den tatsächlichen Nennern jeder Gruppe oder den publizierten Anteilen. Sie rundet die beiden Gruppenwerte und ihre Differenz unabhängig. Damit unterscheidet sich diese Anzeige von den Eingabefeldern mit exakt normierten ganzen Zahlen. Bei nicht randomisierter Therapiewahl (Nierensteine, Schilddrüsenmikrokarzinom) zeigt sie die Beobachtungen ohne NNT. Bei unterschiedlichen Beobachtungszeiten nach Denosumab gibt es keine gemeinsame Grafik. Die NNT aus unbereinigten Anteilen in der TRUST-Teilstudie ist ausdrücklich kein Schätzer für den um Ausgangsunterschiede bereinigten Effekt.
 
 ## Studienbeispiel ASCEND
 
