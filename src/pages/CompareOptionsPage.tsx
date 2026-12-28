@@ -1,10 +1,11 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Plus, Trash2 } from 'lucide-react';
 import Nnt from '../components/Nnt';
 import { inputNnt } from '../lib/nnt';
 import FormField, { ContextFields, DirectionField, GroupSize } from '../components/FormField';
 import IconArray, { Legend } from '../components/IconArray';
 import { Context, Difference, Question, SourceNote } from '../components/Results';
-import Workspace, { type Draft } from '../components/Workspace';
+import Workspace, { useCompactLayout, type Draft } from '../components/Workspace';
 import ExportTools from '../components/ExportTools';
 import { clinicalText, differenceText, formatCount, validateComparison } from '../lib/riskMath';
 import { buildComparisonExport, clinicalCaveat, directionLabel, noBalance, preferenceQuestion } from '../lib/riskText';
@@ -15,6 +16,8 @@ import { outcomeKeys, type OutcomeKey, type RiskComparison,
 export default function CompareOptionsPage({ draft }: { draft: Draft<RiskComparison> }) {
   const { current: c, change, demo } = draft;
   const { errors, results } = validateComparison(c);
+  const compact = useCompactLayout();
+  const [outcome, setOutcome] = useState<OutcomeKey>('primary');
   const active = c.options.find(option => option.id === c.selectedId)?.id ?? c.options[0]?.id;
 
   function editOutcome(key: OutcomeKey, update: Partial<RiskOutcome>) {
@@ -88,61 +91,84 @@ export default function CompareOptionsPage({ draft }: { draft: Draft<RiskCompari
     </>
   );
 
+  const summary = results && (
+    <>
+      <div className="summary">
+        <table>
+          <caption>Personen mit Ereignis je {formatCount(c.denominator)} · {c.timeframe}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Gruppe</th>
+              {results.map(row => <th key={row.key} scope="col">
+                {row.event} <small className="direction">{directionLabel(row.direction)}</small>
+              </th>)}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">{c.baselineLabel}</th>
+              {results.map(row => <td key={row.key}>{formatCount(row.options[0]!.metrics.baseline)}</td>)}
+            </tr>
+            {c.options.map((option, i) => (
+              <tr key={option.id}>
+                <th scope="row">{option.name}</th>
+                {results.map(row => {
+                  const m = row.options[i]!.metrics;
+                  return (
+                    <td key={row.key}>
+                      {formatCount(m.intervention)}{' '}
+                      <span className={m.effect}>{differenceText(m.absoluteDifference)}</span>
+                      {c.showClinical && clinicalText(m) && <small> {clinicalText(m)}</small>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted text-sm">{noBalance}</p>
+      {c.showClinical && <p className="muted text-sm">{clinicalCaveat}</p>}
+    </>
+  );
+
   return (
     <Workspace title="Optionen vergleichen" draft={draft} editor={editor} errors={errors}
       intro="Welche Vorteile und Nachteile haben die Optionen gegenüber derselben Vergleichsgruppe?">
       {results && (
         <>
-          <h2>Nutzen und Schaden</h2>
+          <h2 className="comparison-title">Nutzen und Schaden</h2>
           <Context value={c} />
-          <div className="summary">
-            <table>
-              <caption>Personen mit Ereignis je {formatCount(c.denominator)} · {c.timeframe}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Gruppe</th>
-                  {results.map(row => <th key={row.key} scope="col">
-                    {row.event} <small className="direction">{directionLabel(row.direction)}</small>
-                  </th>)}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">{c.baselineLabel}</th>
-                  {results.map(row => <td key={row.key}>{formatCount(row.options[0]!.metrics.baseline)}</td>)}
-                </tr>
-                {c.options.map((option, i) => (
-                  <tr key={option.id}>
-                    <th scope="row">{option.name}</th>
-                    {results.map(row => {
-                      const m = row.options[i]!.metrics;
-                      return (
-                        <td key={row.key}>
-                          {formatCount(m.intervention)}{' '}
-                          <span className={m.effect}>{differenceText(m.absoluteDifference)}</span>
-                          {c.showClinical && clinicalText(m) && <small> {clinicalText(m)}</small>}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="muted text-sm">{noBalance}</p>
-          {c.showClinical && <p className="muted text-sm">{clinicalCaveat}</p>}
+          {!compact && summary}
           <div className="option-picker no-print" role="group" aria-label="Grafik für">
             {c.options.map(option => (
               <button type="button" key={option.id} aria-pressed={option.id === active}
                 onClick={() => change({ selectedId: option.id })}>{option.name}</button>
             ))}
           </div>
+          <div className="outcome-picker no-print" role="group" aria-label="Ereignis für die Grafik">
+            {results.map(row => {
+              const { metrics } = row.options.find(option => option.id === active)!;
+              const delta = metrics.absoluteDifference;
+              return (
+                <button key={row.key} type="button" aria-pressed={outcome === row.key}
+                  onClick={() => setOutcome(row.key)}>
+                  <Check aria-hidden="true" />
+                  <span>{row.event}</span>{' '}
+                  <span className={metrics.effect}>
+                    <span aria-hidden="true">{delta > 0 ? '+' : ''}{formatCount(delta)}</span>
+                    <span className="sr-only">{differenceText(delta)}</span> je {formatCount(c.denominator)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           <div aria-live="polite">
             {results.map(row => {
               const { name, metrics: m } = row.options.find(option => option.id === active)!;
               return (
-                <section key={row.key} className="outcome-result">
-                  <h3>{row.event} <small className="direction">{directionLabel(row.direction)}</small></h3>
+                <section key={row.key} className="outcome-result" data-active={row.key === outcome}>
+                  <h3><span>{row.event}</span> <small className="direction">{directionLabel(row.direction)}</small></h3>
                   <div className="pair">
                     <IconArray label={c.baselineLabel} events={m.baseline} denominator={c.denominator} />
                     <IconArray label={name} events={m.intervention} denominator={c.denominator} />
@@ -154,6 +180,7 @@ export default function CompareOptionsPage({ draft }: { draft: Draft<RiskCompari
               );
             })}
           </div>
+          {compact && summary}
           <Question text={preferenceQuestion} />
           <SourceNote value={c} />
           <ExportTools markdown={buildComparisonExport(c)} name="vergleich" />

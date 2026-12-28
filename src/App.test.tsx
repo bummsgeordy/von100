@@ -18,6 +18,9 @@ const download = () => decodeURIComponent(screen.getByRole('link', { name: 'Mark
 beforeEach(() => {
   document.documentElement.lang = 'de';
   vi.stubGlobal('scrollTo', vi.fn());
+  // jsdom does not implement native modal dialogs or focus restoration.
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
 });
 afterEach(() => {
   cleanup();
@@ -230,13 +233,52 @@ describe('Validierung, Darstellungen und Export', () => {
   });
 });
 
-describe('Studien in der Sprechstunde', () => {
+describe('Mobile Rechner', () => {
   beforeEach(() => {
-    // jsdom does not implement native modal dialogs or focus restoration.
-    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-    HTMLDialogElement.prototype.close = function () { this.open = false; };
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
   });
 
+  it('startet mit dem Ergebnis und führt nach Korrektur zurück zur aktualisierten Grafik', () => {
+    visit('/risk-builder');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getAllByRole('figure')).toHaveLength(2);
+    button('Zahlen ändern').focus();
+    press('Zahlen ändern');
+    fill('Mit Behandlung', '');
+    press('Angaben prüfen');
+    expect(document.activeElement).toBe(field('Mit Behandlung'));
+    expect(screen.queryByRole('figure')).toBeNull();
+    fill('Mit Behandlung', '5');
+    press('Zum Ergebnis');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(button('Zahlen ändern'));
+    expect(screen.getByRole('figure', { name: /Mit Behandlung 5 von 100/ })).toBeTruthy();
+    expect(screen.getByText('NNTB ≈ 20')).toBeTruthy();
+  });
+
+  it('behält Ereignis und Option beim Ändern der Gruppengröße und im Gespräch bei', () => {
+    visit('/compare');
+    const active = () => document.querySelector('.outcome-result[data-active=true]')!;
+    expect(active().compareDocumentPosition(screen.getByRole('table')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    press('Behandlung B');
+    press('Gesprächsansicht');
+    press('Übelkeit 1 Person mehr je 100');
+    expect(active().textContent).toContain('NNTH ≈ 100');
+    press('Zurück');
+    press('Zahlen ändern');
+    press('1.000');
+    press('Zum Ergebnis');
+    expect(button('Übelkeit 10 Personen mehr je 1.000').getAttribute('aria-pressed')).toBe('true');
+    expect(active().textContent).toContain('Behandlung B 30 von 1.000');
+    expect(active().textContent).toContain('NNTH ≈ 100');
+    expect(download()).toContain('Krankenhausaufnahme');
+    expect(download()).toContain('Übelkeit');
+  });
+});
+
+describe('Studien in der Sprechstunde', () => {
   const dialog = () => within(screen.getByRole('dialog'));
 
   it('öffnet die neue Themenauswahl auch auf kleinen Bildschirmen mit der passenden Teilgruppe', () => {

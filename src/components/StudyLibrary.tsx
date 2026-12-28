@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { Activity, ArrowLeft, Bone, CalendarCheck, Check, ChevronRight, Droplet,
   FlaskConical, Microscope, Repeat2, Scale, ScanLine, Search, X } from 'lucide-react';
 import { topics } from '../data/studies';
@@ -10,34 +10,6 @@ export const symbols = {
   typ1: Droplet, knochen: Bone, gewicht: Scale, basedow: Activity, 'gewicht-halten': Repeat2,
   'nach-denosumab': CalendarCheck, unterfunktion: FlaskConical, phpt: ScanLine, mikrokarzinom: Microscope,
 };
-
-export function StudyDialog({ title, close, children }: {
-  title: string; close: () => void; children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    const trigger = document.activeElement;
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
-    };
-  }, []);
-  return (
-    <dialog className="study-dialog no-print" ref={ref} aria-labelledby="dialog-title"
-      onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}
-      onCancel={close} onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      <div className="dialog-content">
-        <div className="dialog-head">
-          <h2 id="dialog-title">{title}</h2>
-          <button type="button" className="icon-btn" onClick={close} aria-label="Schließen" title="Schließen"><X /></button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
-}
 
 function normalize(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')

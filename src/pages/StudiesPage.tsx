@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Info, ListFilter, Monitor } from 'lucide-react';
-import StudyLibrary, { StudyDialog, symbols } from '../components/StudyLibrary';
+import ToolDialog from '../components/ToolDialog';
+import StudyLibrary, { symbols } from '../components/StudyLibrary';
 import { Link, useSearchParams } from 'react-router';
 import ExportTools from '../components/ExportTools';
 import ExternalLink from '../components/ExternalLink';
@@ -103,7 +104,7 @@ function TrialResult({ trial, endpoint, select, earlyNote }: TrialProps & { earl
           )}
         </div>
         {resultsOpen && (
-          <StudyDialog title="Ergebnisse & Teilgruppen" close={() => setResultsOpen(false)}>
+          <ToolDialog title="Ergebnisse & Teilgruppen" close={() => setResultsOpen(false)}>
             <div className="dialog-scroll">
               <p className="study-label">{trial.study} · {trial.name}</p>
               <OutcomeTable trial={trial} endpoint={endpoint} select={id => {
@@ -111,7 +112,7 @@ function TrialResult({ trial, endpoint, select, earlyNote }: TrialProps & { earl
                 select(id);
               }} />
             </div>
-          </StudyDialog>
+          </ToolDialog>
         )}
         {endpoint.subgroup && <p className="subgroup">Teilgruppe: {endpoint.subgroup}</p>}
         <p className="when">{values.period} · {endpoint.values.type === 'estimate' ? 'geschätzt und gerundet' : 'gerundet'}</p>
@@ -295,9 +296,9 @@ export default function StudiesPage() {
         </button>
       </div>
       {libraryOpen && (
-        <StudyDialog title="Studie wählen" close={() => setLibraryOpen(false)}>
+        <ToolDialog title="Studie wählen" close={() => setLibraryOpen(false)}>
           <StudyLibrary current={example} pick={pick} />
-        </StudyDialog>
+        </ToolDialog>
       )}
       {invalid && (
         <div className="invalid-study" role="alert">

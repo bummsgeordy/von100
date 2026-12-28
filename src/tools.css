@@ -3,7 +3,7 @@
 .intro { color: var(--muted); margin-top: .5rem; font-size: 1.06rem; }
 .workspace { display: grid; align-items: start; grid-template-columns: 365px minmax(0, 1fr); margin-top: 1.5rem; gap: 2rem; }
 .editor { border-radius: var(--radius); background: #f5f8f7; border: 1px solid var(--line); padding: 1.1rem; }
-.editor > p { margin: .75rem 0 1.05rem; }
+.editor-body > p { margin: .75rem 0 1.05rem; }
 .fields, .outcome-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: .95rem; }
 .field, legend { display: block; font-size: .94rem; font-weight: 595; line-height: 1.4; }
 .field label { display: block; }
@@ -62,7 +62,7 @@ details[open] > summary { margin-bottom: .35rem; }
 .empty { padding-block: 1rem; }
 .empty p { margin-top: .7rem; color: var(--muted); }
 .empty ul { list-style: disc; margin: .9rem 0 0 1.25rem; line-height: 1.75; }
-.editor .jump-result, .result .jump-editor { display: none; }
+.editor .jump-result { display: none; }
 .editor { scroll-margin-top: 1rem; }
 .result { padding: .55rem 0 0; scroll-margin-top: 1rem; }
 .result .direction { display: block; font-size: .89rem; font-weight: 485; line-height: 1.4; color: var(--muted); margin-top: .24rem; }
@@ -107,6 +107,7 @@ details[open] > summary { margin-bottom: .35rem; }
 .export [role=status]:not(:empty) { margin-top: .45rem; }
 .export .btn { font-size: .91rem; padding: .6rem .75rem; min-height: 42px; gap: .4rem; }
 .summary { margin-bottom: .8rem; }
+.outcome-picker { display: none; }
 .summary table, .reading table { width: 100%; text-align: left; table-layout: fixed; border-collapse: collapse; }
 .summary th:first-child { width: 28%; }
 .summary caption { text-align: left; margin-bottom: .55rem; font-weight: 590; }
@@ -137,10 +138,9 @@ details[open] > summary { margin-bottom: .35rem; }
 @media (max-width: 880px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .editor .jump-result { display: flex; width: 100%; margin-top: 1rem; }
-  .result .jump-editor { display: flex; margin-top: 1rem; }
   .editor .segments { max-width: 395px; }
   .tool { max-width: 660px; }
-  .editor > .flex { justify-content: start; }
+  .editor-body > .flex { justify-content: start; }
   .tool .tool-head h1 { font-size: 1.64rem; }
 }
 @media (max-width: 610px) {
@@ -179,6 +179,68 @@ details[open] > summary { margin-bottom: .35rem; }
   .editor .flex .segments button { font-size: .83rem; padding-inline: .25rem; }
   .editor .field select { font-size: 1rem; }
   .frequency-number { font-size: .9rem; }
+}
+@media screen and (max-width: 880px) {
+  .calculator.tool { margin-top: .6rem; }
+  .calculator .intro,
+  .calculator .outcome-result[data-active=false],
+  #root:has(.calculator.presenting) .site-header { display: none; }
+  .calculator .tool-head h1, .calculator .comparison-title, .calculator .outcome-result h3 > span {
+    position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap;
+  }
+  .calculator .tool-head { gap: .5rem; }
+  .calculator:not(.presenting) .tool-head .btn { flex: 1; padding: .4rem; gap: .36rem; font-size: .9rem; min-height: 44px; }
+  .calculator.presenting { margin-top: 0; }
+  .calculator.presenting .check { margin-left: 0; }
+  .calculator .workspace { margin-top: .75rem; }
+  .calculator .result { padding: 0; }
+  .calculator .result h2 { font-size: 1.25rem; line-height: 1.3; }
+  .calculator .result .context { margin: .28rem 0 .85rem; font-size: .94rem; line-height: 1.4; }
+  .calculator .result h2 .direction { margin: .1rem 0 0; display: block; font-size: .9rem; }
+  .calculator .frequency { row-gap: .4rem; }
+  .calculator .legend { margin-top: .4rem; row-gap: .12rem; }
+  .calculator .difference { margin-block: .75rem; padding: .65rem .8rem; }
+  .calculator .result .option-picker { margin: .65rem 0; }
+  .calculator .option-picker button { padding: .4rem; min-height: 44px; }
+  .calculator .summary { margin-top: 1.1rem; }
+  .calculator .result .outcome-picker { display: grid; }
+  .outcome-picker button {
+    display: grid; align-items: center; grid-template-columns: 1rem minmax(0, 1fr) auto;
+    column-gap: .45rem; text-align: left; font-size: .91rem; font-weight: 580;
+    min-height: 44px; padding: .45rem .5rem; border-bottom: 1px solid var(--line); line-height: 1.3;
+    hyphens: auto;
+  }
+  .outcome-picker button[aria-pressed=false] svg { visibility: hidden; }
+  .outcome-picker button[aria-pressed=true] {
+    color: var(--accent-deep); background: var(--wash); box-shadow: inset 3px 0 var(--accent);
+  }
+  .outcome-picker button > span:last-child { font-size: .88rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .calculator .outcome-result { padding: 0; border-top: 0; }
+  .calculator .outcome-result h3 { margin: .3rem 0 .6rem; }
+  .calculator .outcome-result .direction { margin: 0; }
+  .calculator .result .population-100 { max-width: 156px; }
+  .calculator .result .group-name { font-size: 1rem; }
+  .calculator .tool-dialog .editor {
+    display: flex; flex-direction: column; min-height: 0; background: none; border: 0; padding: 0;
+  }
+  .editor-body { overflow: auto; overscroll-behavior: contain; padding: .4rem; margin-inline: -.4rem; }
+  .editor-body .field { scroll-margin-block: .75rem; }
+  .editor .jump-result { margin-top: .7rem; flex-shrink: 0; }
+}
+@media screen and (max-width: 610px) {
+  .calculator .result .group-name { font-size: .94rem; }
+  .calculator .result .population-100 { max-width: clamp(112px, 20svh, 156px); }
+  .calculator .outcome-result .population-100 { max-width: clamp(105px, 18svh, 144px); }
+  .calculator .result .pair:has(.population-10000) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .calculator .result .population-10000 { width: 100%; }
+}
+@media screen and (max-width: 380px) {
+  .calculator:not(.presenting) .tool-head .btn { flex-basis: auto; font-size: .84rem; padding-inline: .15rem; }
+  .calculator:not(.presenting) .tool-head .btn svg { display: none; }
+  .calculator .outcome-picker button { font-size: .85rem; padding-inline: .35rem; column-gap: .35rem; }
+  .calculator .result .context { margin-bottom: .5rem; }
+  .calculator .result .option-picker { margin: .5rem 0; }
+  .calculator .option-picker button { flex-basis: 110px; font-size: .88rem; }
 }
 @media print {
   .presenting .tool-head { position: static; }
