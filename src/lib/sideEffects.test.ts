@@ -12,16 +12,16 @@ function result(query: string) {
 
 describe('Nebenwirkungen: Quellen und Auswahl', () => {
   it('verknüpft jede Zeile eindeutig mit ihrer Studiengruppe und belastbaren Ausgangswerten', () => {
-    expect(medicines).toHaveLength(13);
-    expect(settings).toHaveLength(27);
-    expect(settings.flatMap(item => item.symptoms)).toHaveLength(121);
+    expect(medicines).toHaveLength(20);
+    expect(settings).toHaveLength(40);
+    expect(settings.flatMap(item => item.symptoms)).toHaveLength(179);
     const links = new Set<string>();
     for (const medicine of medicines) {
       expect(medicine.settings.length).toBeGreaterThan(0);
       for (const setting of medicine.settings) {
         expect(setting.sources.length).toBeGreaterThan(0);
         for (const source of setting.sources) expect(new URL(source.url).protocol).toBe('https:');
-        expect(setting.symptoms.length).toBeGreaterThan(1);
+        expect(setting.symptoms.length).toBeGreaterThan(0);
         for (const symptom of setting.symptoms) {
           const params = medicineParams(medicine, setting, symptom);
           const resolved = resolveMedicine(params);
@@ -47,6 +47,13 @@ describe('Nebenwirkungen: Quellen und Auswahl', () => {
           expect(Boolean(f.range)).toBe(values.type === 'counts' || Boolean(symptom.published));
           expect(f.nnt.comparison).toContain(setting.period ?? 'Kein einheitlicher Zeitraum');
           expect(f.nnt.caution).toBeTruthy();
+          if (setting.arms) {
+            const markdown = effectMarkdown(medicine, setting, symptom);
+            expect(markdown).not.toMatch(/Placebo|Scheinmedikament/i);
+            expect(markdown).toContain(setting.arms.note);
+            expect(f.nnt.comparison).toContain(setting.arms.treatment + ' gegenüber ' + setting.arms.control);
+            expect(f.nnt.baseline).toContain(setting.arms.control);
+          }
         }
       }
     }
@@ -73,6 +80,33 @@ describe('Nebenwirkungen: Quellen und Auswahl', () => {
 });
 
 describe('Nebenwirkungen: absolute Unterschiede und Unsicherheit', () => {
+  it('unterscheidet Kurzzeitdaten, Geschlecht und Sicherheitsgruppen der Langzeitstudien', () => {
+    const short = result('mittel=dapagliflozin');
+    expect(short.nnt.population).toContain('Nur Frauen: 598 mit Wirkstoff, 677 mit Placebo.');
+    expect(short.change).toBe('54 mehr');
+    expect(short.nnt.label).toBe('NNTH ≈ 19');
+    expect(result('mittel=empagliflozin&gruppe=kurz-25&ereignis=harnwege').change).toBe('gleich berichtet');
+    const long = result('mittel=dapagliflozin&gruppe=declare');
+    expect(long.raw).toContain('76 von 8.574, Placebo 9 von 8.569');
+    expect(long.nnt.comparison).toContain('4,2 Jahre');
+    expect(long.nnt.population).not.toContain('Nur Frauen');
+    const rare = result('mittel=empagliflozin&gruppe=empa-reg&ereignis=ketoazidose');
+    expect(rare.belowOne.control).toBe(true);
+    expect(rare.rounding).toContain('Trotz einzelner Fälle');
+    expect(rare.raw).toContain('4 von 4.687, Placebo 1 von 2.333');
+  });
+
+  it('zählt behandelte Personen und trennt das Infusionsfenster von drei Jahren', () => {
+    expect(result('mittel=alendronat').raw).toContain('19 von 2.214, Placebo 10 von 2.218');
+    const fever = result('mittel=zoledronat');
+    expect(fever.nnt.comparison).toContain('bis 3 Tage');
+    expect(fever.raw).toContain('621 von 3.862, Placebo 79 von 3.852');
+    const heart = result('mittel=zoledronat&gruppe=herz&ereignis=schwer');
+    expect(heart.nnt.comparison).not.toContain('3 Tage');
+    expect(heart.raw).toContain('50 von 3.862, Placebo 20 von 3.852');
+    expect(result('mittel=denosumab').raw).toContain('118 von 3.886, Placebo 65 von 3.876');
+  });
+
   it('rechnet mit den Fallzahlen statt mit den gerundeten Figuren', () => {
     const f = result('');
     expect(f.icons).toEqual({ drug: 8, control: 4 });

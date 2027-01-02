@@ -127,17 +127,27 @@ svg.lucide { width: 1.15em; height: 1.15em; flex: none; stroke-width: 1.95; }
   .welcome h1 { font-size: 2.35rem; }
   .welcome p { font-size: 1.05rem; }
 }
-@media (min-width: 1151px) {
-  .header-inner { gap: 1rem; }
+.effects-link { hyphens: auto; overflow-wrap: anywhere; }
+@media (min-width: 1241px) {
+  .header-inner { gap: 1rem; width: min(1280px, calc(100% - 64px)); }
+  .header-inner nav { gap: .85rem; }
   .header-inner .brand { flex-shrink: 0; }
 }
-@media (max-width: 1150px) {
+@media (min-width: 1241px) and (max-width: 1340px) {
+  .header-inner nav { font-size: .88rem; gap: .68rem; }
+  .header-inner nav .parent-link { padding-left: .75rem; }
+}
+@media (max-width: 1240px) {
   .header-inner { flex-wrap: wrap; min-height: 66px; padding-block: .6rem; gap: .55rem; }
   .header-inner nav { display: none; }
   .header-inner nav.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; width: 100%; }
   .header-inner nav a, .header-inner nav .parent-link { min-height: 44px; height: auto; padding: .5rem; border: none; }
   .header-inner nav a.active { box-shadow: inset 3px 0 var(--accent); background: var(--wash); }
+  .header-inner nav .effects-link { grid-column: 1 / -1; }
   .menu-btn { display: inline-flex; }
+}
+@media (max-width: 370px) {
+  .welcome .effects-link { font-size: .9rem; }
 }
 @media (max-width: 1070px) {
   .welcome { grid-template-columns: 1.3fr 1fr; gap: 1.25rem; }

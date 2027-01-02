@@ -520,13 +520,15 @@ describe('Studien in der Sprechstunde', () => {
 describe('Nebenwirkungen im Gespräch', () => {
   it('wechselt aus der Startseite über die Suche zu Dosis, Ereignis und Population', () => {
     visit('/');
-    follow('Nebenwirkungen im Vergleich');
-    expect(document.title).toBe('Nebenwirkungen · von100');
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Medikamentennebenwirkungen' }));
+    expect(document.title).toBe('Medikamentennebenwirkungen · von100');
     expect(screen.getByRole('figure', { name: /Mit Metformin 8 von 100/ })).toBeTruthy();
     expect(screen.getByRole('figure', { name: /Ohne \(Placebo\) 4 von 100/ })).toBeTruthy();
     expect(screen.getByText('NNTH ≈ 27')).toBeTruthy();
     expect(screen.getByText(/397 Laien/)).toBeTruthy();
-    press('Wirkstoff wählen');
+    const list = screen.getByRole('complementary', { name: 'Wirkstoffe' });
+    expect(within(list).getAllByRole('button')).toHaveLength(20);
+    expect(button('Metformin').getAttribute('aria-pressed')).toBe('true');
     const search = screen.getByRole('searchbox', { name: 'Wirkstoff suchen' });
     const type = (value: string) => fireEvent.change(search, { target: { value } });
     type('unbekannt');
@@ -537,6 +539,8 @@ describe('Nebenwirkungen im Gespräch', () => {
     expect(button('L-Thyroxin')).toBeTruthy();
     type('TIRZE');
     press('Tirzepatid');
+    expect(within(list).getAllByRole('button')).toHaveLength(20);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tirzepatid' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     press('Tabelle (5)');
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Nebenwirkungen im Vergleich' }));
@@ -551,6 +555,57 @@ describe('Nebenwirkungen im Gespräch', () => {
     expect(download()).toContain('Tirzepatid 14 von 121, Placebo 9 von 115');
     expect(download()).toContain('SURPASS-1');
     expect(download()).not.toContain('SURMOUNT-1');
+  });
+
+  it('öffnet die mobile Liste im Seitenfluss und schließt sie mit Escape oder der Auswahl', () => {
+    visit('/nebenwirkungen');
+    const toggle = button('Wirkstoffe');
+    const list = screen.getByRole('complementary', { name: 'Wirkstoffe' });
+    expect(toggle.getAttribute('aria-controls')).toBe(list.id);
+    press('Wirkstoffe');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(list, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+    press('Wirkstoffe');
+    press('Empagliflozin');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(button('Empagliflozin').getAttribute('aria-pressed')).toBe('true');
+    expect(download()).toContain('443 mit Wirkstoff');
+    press('Genitalinfektion bei Männern');
+    press('25 mg');
+    expect(download()).toContain('557 mit Wirkstoff');
+    expect(download()).toContain('1,6 %, Placebo 0,4 %');
+    press('Langzeit');
+    expect(download()).toContain('301 von 4.687');
+    press('Gesprächsansicht');
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.getAllByRole('figure')).toHaveLength(2);
+  });
+
+  it('zeigt beide aktiven Gruppen und verwechselt die Kohorte nicht mit einem Dosisversuch', () => {
+    visit('/nebenwirkungen?mittel=carbimazol');
+    expect(screen.getByRole('figure', { name: /Mit T4 14 von 100/ })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Angepasst' })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Placebo');
+    press('Kinder und Jugendliche');
+    expect(download()).toContain('6 von 40, Angepasst 9 von 41');
+    press('Thiamazol');
+    expect(download()).toContain('30 mg 29 von 130, 15 mg 9 von 137');
+    expect(screen.getByText('NNTH ≈ 7')).toBeTruthy();
+    press('Agranulozytose');
+    expect(screen.getByText('Keine kausale NNT')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Placebo');
+    expect(download()).toContain('10 von 2.117, 15 mg 27 von 13.225');
+    expect(download()).not.toContain('NNTH');
+  });
+
+  it('zeigt für seltene Ereignisse keine scheinbare Null', () => {
+    visit('/nebenwirkungen?mittel=denosumab&ereignis=haut-schwer');
+    expect(screen.getByRole('figure', { name: /Ohne .*< 1 von 1.000/ })).toBeTruthy();
+    expect(download()).toContain('Placebo 1 von 3.876');
+    expect(download()).toContain('Anschlussbehandlung');
   });
 
   it('gibt nur passende Dosen frei und blendet auf Wunsch nur die Bilder aus', () => {
@@ -589,7 +644,6 @@ describe('Nebenwirkungen im Gespräch', () => {
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('figure')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Markdown' })).toBeNull();
-    press('Wirkstoff wählen');
     press('Losartan');
     expect(screen.getByText('Keine zeitbezogene NNT')).toBeTruthy();
     press('Diabetische Nierenerkrankung');
@@ -604,6 +658,8 @@ describe('Zugängliche Seitenstruktur', () => {
     '/studien?thema=gewicht-halten', '/studien?thema=nach-denosumab', '/studien?thema=unterfunktion',
     '/studien?thema=phpt', '/studien?thema=mikrokarzinom',
     '/nebenwirkungen', '/nebenwirkungen?mittel=tirzepatid', '/nebenwirkungen?mittel=ramipril',
+    '/nebenwirkungen?mittel=carbimazol', '/nebenwirkungen?mittel=thiamazol&gruppe=agranulozytose',
+    '/nebenwirkungen?mittel=empagliflozin', '/nebenwirkungen?mittel=denosumab&ereignis=haut-schwer',
     '/evidence', '/evidence?thema=studie', '/about'])(
     'prüft Beschriftungen, ARIA und Struktur auf %s', async path => {
       visit(path);

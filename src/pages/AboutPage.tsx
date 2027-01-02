@@ -2,6 +2,7 @@ import ExternalLink from '../components/ExternalLink';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { disclaimer } from '../lib/riskText';
+import { effectsTitle } from '../data/medicines';
 
 export default function AboutPage() {
   return (
@@ -16,7 +17,7 @@ export default function AboutPage() {
             <p>Du bringst die Zahlen aus einer Studie oder Leitlinie mit. von100 stellt sie für gleich große
               Gruppen dar. So werden mögliche Vorteile und Nachteile einer Behandlung nebeneinander sichtbar.</p>
             <p>Die veränderbaren Beispiele sind erfunden. Die <Link to="/studien">Studien zur Endokrinologie</Link>,
-              die <Link to="/nebenwirkungen">Vergleiche zu Nebenwirkungen</Link> und
+              die <Link to="/nebenwirkungen">Vergleiche zu {effectsTitle}</Link> und
               das <Link to="/evidence?thema=studie">Beispiel zu ASS</Link> zeigen dagegen veröffentlichte Gruppendaten.
               Diese Zahlen lassen sich nicht bearbeiten.</p>
           </section>

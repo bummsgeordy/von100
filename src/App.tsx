@@ -4,6 +4,7 @@ import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { useDraft } from './components/Workspace';
 import { comparisonExample, emptyComparison, emptyScenario, example } from './data/demo';
+import { effectsTitle } from './data/medicines';
 import { disclaimer } from './lib/riskText';
 import AboutPage from './pages/AboutPage';
 import CompareOptionsPage from './pages/CompareOptionsPage';
@@ -18,7 +19,7 @@ const navItems = [
   { to: '/risk-builder', label: 'Risiko erklären' },
   { to: '/compare', label: 'Optionen vergleichen' },
   { to: '/studien', label: 'Studien' },
-  { to: '/nebenwirkungen', label: 'Nebenwirkungen' },
+  { to: '/nebenwirkungen', label: effectsTitle },
   { to: '/evidence', label: 'Wissen & Quellen' },
   { to: '/about', label: 'Über von100' },
 ];
@@ -48,7 +49,8 @@ function Header() {
         </button>
         <nav id="main-nav" className={open ? 'is-open' : ''} aria-label="Hauptnavigation">
           {navItems.map(({ to, label }) => (
-            <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)}>{label}</NavLink>
+            <NavLink key={to} to={to} end={to === '/'} className={to === '/nebenwirkungen' ? 'effects-link' : undefined}
+              onClick={() => setOpen(false)}>{label}</NavLink>
           ))}
           <ExternalLink className="parent-link" href="https://engert.me/#praxis">engert.me <ArrowUpRight /></ExternalLink>
         </nav>

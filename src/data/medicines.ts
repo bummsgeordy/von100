@@ -1,54 +1,19 @@
-import type { Citation, Trial, Values } from '../types/study';
+import type { Trial } from '../types/study';
 import { counts, pubmed, rates } from './studies/sources';
 import { weightPlaceboTrials } from './studies/weight';
+import { dailyMed, doi, observed, percentages, type Medicine, type Setting } from './medicines/shared';
+import { dapagliflozin, empagliflozin } from './medicines/sglt2';
+import { carbimazole, thiamazole } from './medicines/thyroid';
+import { alendronate, denosumab, zoledronate } from './medicines/bones';
 
-export interface Symptom {
-  id: string;
-  label: string;
-  values: Values;
-  subgroup?: string;
-  published?: { range: string; note: string };
-}
-
-export interface Setting {
-  id: string;
-  label: string;
-  cohort?: 'Ohne Diabetes' | 'Typ-2-Diabetes';
-  study: string;
-  dose: string;
-  population: string;
-  shortPopulation?: string;
-  period: string | null;
-  per: 100 | 1000;
-  context: string;
-  sources: Citation[];
-  symptoms: Symptom[];
-}
-
-export interface Medicine {
-  id: string;
-  name: string;
-  aliases?: string;
-  settings: Setting[];
-}
-
+export type { Medicine, Setting, Symptom } from './medicines/shared';
+export const effectsTitle = 'Medikamentennebenwirkungen';
 export const checked = '02.01.2027';
 export const leafletStudy = {
   title: 'Mühlbauer et al. · PLOS ONE 2018, Abb. 1 und Tab. 3',
   url: 'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0203800',
 };
 export const intervalSource = pubmed(9595617, 'Newcombe 1998 · Konfidenzintervall der Differenz');
-const doi = (title: string, id: string): Citation => ({ title, url: 'https://doi.org/' + id });
-const dailyMed = (title: string, id: string): Citation => ({
-  title: 'DailyMed · ' + title, url: 'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=' + id,
-});
-
-// All values follow von100's control-first convention, including when a source prints drug first.
-type Row = [id: string, label: string, control: number, treatment: number];
-const observed = (controlN: number, treatmentN: number, rows: Row[]): Symptom[] =>
-  rows.map(([id, label, a, b]) => ({ id, label, values: counts([a, controlN], [b, treatmentN]) }));
-const percentages = (rows: Row[]): Symptom[] =>
-  rows.map(([id, label, a, b]) => ({ id, label, values: rates(a, b) }));
 
 const initial = {
   study: 'Goldstein et al.', period: '24 Wochen',
@@ -168,6 +133,7 @@ const rosuvastatin: Medicine = {
 
 const ramipril: Medicine = {
   id: 'ramipril', name: 'Ramipril',
+  warning: 'Bei Atemnot oder plötzlicher Schwellung von Zunge oder Rachen sofort 112 rufen.',
   settings: [{
     id: 'hope', label: 'Hohes Gefäßrisiko', study: 'HOPE', dose: 'Zieldosis 10 mg täglich',
     period: 'im Mittel rund 5 Jahre', per: 1000,
@@ -412,8 +378,9 @@ const thyroxine: Medicine = {
 };
 
 export const medicines = [
-  atorvastatin, cabergoline, candesartan, losartan, thyroxine, metformin, prednisolone,
-  ramipril, rosuvastatin, semaglutide, sitagliptin, spironolactone, tirzepatide,
+  alendronate, atorvastatin, cabergoline, candesartan, carbimazole, dapagliflozin, denosumab,
+  empagliflozin, losartan, thyroxine, metformin, prednisolone, ramipril, rosuvastatin,
+  semaglutide, sitagliptin, spironolactone, thiamazole, tirzepatide, zoledronate,
 ];
 
 export function resolveMedicine(params: URLSearchParams) {

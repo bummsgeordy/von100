@@ -1,13 +1,20 @@
-import { checked, intervalSource, leafletStudy, type Medicine, type Setting, type Symptom } from '../data/medicines';
+import { checked, effectsTitle, intervalSource, leafletStudy, type Medicine, type Setting, type Symptom } from '../data/medicines';
 import type { Count, Values } from '../types/study';
 import { estimateNnt, nntNote, nntText } from './nnt';
 import { formatCount } from './riskMath';
 import { disclaimer } from './riskText';
 
 export const leafletSummary = 'Wie viele Beschwerden gehen auf das Mittel zurück? Mit Tabelle und Lesehilfe antworteten je nach Beispiel 43 bis 71 von 100 richtig, mit dem üblichen Beipackzettel nur 2 bis 3 von 100. Die randomisierte Online-Studie mit 397 Laien prüfte das Verständnis, nicht die Verträglichkeit.';
-export const background = 'Beschwerden können auch ohne den Wirkstoff auftreten. Die Vergleichsgruppe bekam ein Scheinmedikament (Placebo). Der Unterschied zwischen den Gruppen erklärt nicht, was die Beschwerden einer einzelnen Person verursacht hat.';
+export function background(setting: Setting) {
+  const context = setting.arms ? 'Beide Gruppen wurden behandelt. Wie häufig die Beschwerden ohne Behandlung wären, ist hier nicht untersucht.'
+    : 'Beschwerden können auch ohne den Wirkstoff auftreten. Die Vergleichsgruppe bekam ein Scheinmedikament (Placebo).';
+  return context + ' Ein Gruppenunterschied erklärt nicht, was die Beschwerden einer einzelnen Person verursacht hat.';
+}
+
+export function groupLabels(medicine: Medicine, setting: Setting) {
+  return setting.arms ?? { treatment: 'Mit ' + medicine.name, control: 'Ohne (Placebo)' };
+}
 export const limits = 'Auswahl, keine vollständige Nebenwirkungsliste. Dieselbe Person kann in mehreren Zeilen stehen. Nicht addieren oder verschiedene Studien direkt vergleichen. Die Dosen beschreiben Studien, keine Empfehlung.';
-export const emergency = 'Bei Atemnot oder plötzlicher Schwellung von Zunge oder Rachen sofort 112 rufen.';
 export const noPeriod = 'Kein einheitlicher Zeitraum angegeben';
 export const scaleNote = 'Auf gleich große Gruppen umgerechnet. Werte und Differenz sind getrennt gerundet, die Grafik zeigt ganze Personen.';
 export const intervalNote = 'Eigene Näherung aus Fallzahlen (Newcombe, 95 %). Ohne Anpassung für weitere Vergleiche, unterschiedliche Beobachtungszeiten oder Studiengruppen.';
@@ -24,7 +31,7 @@ function wilson([events, n]: Count) {
   return { p, low: center - margin, high: center + margin };
 }
 
-// Newcombe's uncorrected hybrid-score interval, independent groups, drug minus placebo.
+// Newcombe's uncorrected hybrid-score interval, independent groups, first display column minus second.
 export function differenceInterval(values: Values) {
   if (values.type !== 'counts') return null;
   const a = wilson(values.treatment);
@@ -41,7 +48,7 @@ function magnitude(x: number) {
 
 export function comparison(medicine: Medicine, setting: Setting, symptom: Symptom) {
   const { values, subgroup } = symptom;
-  const { per, dose, period } = setting;
+  const { per, dose, period, arms, observational } = setting;
   const control = percent(values.control) * per / 100;
   const drug = percent(values.treatment) * per / 100;
   const estimate = estimateNnt(values, false);
@@ -53,48 +60,61 @@ export function comparison(medicine: Medicine, setting: Setting, symptom: Sympto
     ? Math.abs(v * per).toLocaleString('de-DE', { maximumSignificantDigits: 2 }) : decimal.format(Math.abs(v * per)));
   const bounds = symptom.published?.range ?? (interval && signed(interval.low) + ' bis ' + signed(interval.high));
   const range = bounds ? '95-%-Konfidenzintervall der Differenz: ' + bounds + ' je ' + unit + '.' : '';
-  const caution = symptom.published?.note ?? (!interval
+  const caution = observational
+    ? 'Die Dosis wurde nicht zufällig zugeteilt. Unterschiede zwischen den Gruppen können das Ergebnis mit erklären.'
+    : symptom.published?.note ?? (!interval
     ? 'Die Quelle nennt gerundete Anteile. Ob ein Unterschied über den Zufall hinausgeht, lässt sich daraus allein nicht ablesen.'
     : interval.low <= 0 && interval.high >= 0
       ? 'Der Unterschied ist unsicher. Auch kein Effekt oder die umgekehrte Richtung ist möglich.'
-      : 'Der Unterschied ist statistisch erkennbar. Ob das Mittel bei einer bestimmten Person die Ursache war, bleibt offen.');
+      : 'Der Unterschied ist statistisch erkennbar. Ob die Behandlung bei einer bestimmten Person die Ursache war, bleibt offen.');
   const population = [setting.population, subgroup].filter(Boolean).join(' ');
-  const nnt = nntNote(estimate, population, period ?? noPeriod, 'Placebo',
-    medicine.name + ' ' + dose, magnitude(control) + ' von ' + unit, caution);
-  if (!period) {
+  const treatment = arms?.treatment ?? medicine.name;
+  const reference = arms?.control ?? 'Placebo';
+  const nnt = nntNote(estimate, population, period ?? noPeriod, reference,
+    medicine.name + ' ' + dose + (arms ? ' · ' + treatment : ''), magnitude(control) + ' von ' + unit, caution);
+  if (observational) {
+    nnt.label = 'Keine kausale NNT';
+    nnt.meaning = 'Aus diesem beobachteten Unterschied lässt sich kein verlässlicher Schaden durch die höhere Dosis ableiten.';
+  } else if (!period) {
     nnt.label = 'Keine zeitbezogene NNT';
     nnt.meaning = 'Ohne gemeinsamen Zeitraum ist der Kehrwert hier nicht sinnvoll interpretierbar.';
   } else if (estimate.nntOrNnh === null) {
     nnt.meaning = 'Die berichteten Werte sind gleich. Das beweist keine Gleichwertigkeit.';
   } else {
-    nnt.meaning = 'Falls das Mittel den Unterschied verursacht hat: Unter ' + formatCount(estimate.nntOrNnh)
+    nnt.meaning = 'Falls die Behandlung den Unterschied verursacht hat: Unter ' + formatCount(estimate.nntOrNnh)
       + ' Behandelten wäre im Mittel eine Person ' + (estimate.effect === 'harm' ? 'mehr' : 'weniger') + ' betroffen.';
   }
   nnt.caution = caution;
-  const description = 'Mit ' + medicine.name + ' betraf es ' + magnitude(drug) + ' von ' + unit
-    + ' Personen, ohne den Wirkstoff (Placebo) ' + magnitude(control) + ' von ' + unit + '.';
+  const description = arms
+    ? treatment + ': ' + magnitude(drug) + ' von ' + unit + ' Personen. ' + reference + ': ' + magnitude(control) + ' von ' + unit + '.'
+    : 'Mit ' + medicine.name + ' betraf es ' + magnitude(drug) + ' von ' + unit
+      + ' Personen, ohne den Wirkstoff (Placebo) ' + magnitude(control) + ' von ' + unit + '.';
   const difference = estimate.effect === 'equal' ? 'Beide Gruppen: gleich häufig berichtet'
-    : 'Beobachtet: ' + change + ' je ' + unit + ' mit ' + medicine.name;
-  const raw = 'Originalangaben: ' + medicine.name + ' ' + original(values.treatment) + ', Placebo ' + original(values.control) + '.';
+    : 'Beobachtet: ' + change + ' je ' + unit + (arms ? ' in der Gruppe „' + treatment + '“' : ' mit ' + medicine.name);
+  const raw = 'Originalangaben: ' + treatment + ' ' + original(values.treatment) + ', ' + reference + ' ' + original(values.control) + '.';
   const icons = { drug: Math.round(drug), control: Math.round(control) };
-  const rounding = icons.drug === icons.control && estimate.effect !== 'equal'
-    ? 'Der Unterschied ist in den gerundeten Grafiken nicht sichtbar.'
-    : control === 0 ? 'In der Placebogruppe wurde kein Fall beobachtet. Das schließt ein Risiko nicht aus.' : '';
-  return { drug: magnitude(drug), control: magnitude(control), icons, description, change, difference, range, nnt, raw, rounding };
+  const belowOne = { drug: drug > 0 && !icons.drug, control: control > 0 && !icons.control };
+  const rounding = [
+    belowOne.drug || belowOne.control ? 'Weniger als eine Person je ' + unit + ': Trotz einzelner Fälle ist kein ganzer Punkt markiert.' : '',
+    icons.drug === icons.control && estimate.effect !== 'equal' ? 'Der Unterschied ist in den gerundeten Grafiken nicht sichtbar.' : '',
+    control === 0 || drug === 0 ? 'In der Gruppe „' + (control === 0 ? reference : treatment) + '“ wurde kein Fall beobachtet. Das schließt ein Risiko nicht aus.' : '',
+  ].filter(Boolean).join(' ');
+  return { drug: magnitude(drug), control: magnitude(control), icons, belowOne, description, change, difference, range, nnt, raw, rounding };
 }
 
 export function effectMarkdown(medicine: Medicine, setting: Setting, selected: Symptom) {
   const per = formatCount(setting.per);
   const result = comparison(medicine, setting, selected);
+  const labels = groupLabels(medicine, setting);
   const withInterval = setting.symptoms.some(row => row.values.type === 'counts');
   const parts = [
-    '# Nebenwirkungen: ' + medicine.name + ' · ' + setting.dose, disclaimer,
+    '# ' + effectsTitle + ': ' + medicine.name + ' · ' + setting.dose, disclaimer,
     [setting.study, setting.period ?? noPeriod, setting.population].join(' · '),
-    setting.context, background, limits, medicine.id === 'ramipril' ? emergency : '',
+    setting.arms?.note, setting.context, background(setting), limits, medicine.warning,
     '## ' + selected.label, result.description, result.difference, result.rounding,
     nntText(result.nnt), result.raw, result.range,
     '## Vergleich je ' + per + ' Personen', scaleNote,
-    ['| Ereignis | Mit ' + medicine.name + ' | Ohne (Placebo) | Unterschied |',
+    ['| Ereignis | ' + labels.treatment + ' | ' + labels.control + ' | Unterschied |',
       '| --- | ---: | ---: | --- |',
       ...setting.symptoms.map(row => {
         const f = comparison(medicine, setting, row);
@@ -104,7 +124,7 @@ export function effectMarkdown(medicine: Medicine, setting: Setting, selected: S
       const f = comparison(medicine, setting, row);
       return [row.label + ':', row.subgroup, f.raw, f.range, f.nnt.label + '.', f.nnt.caution].filter(Boolean).join(' ');
     }),
-    'NNTH: rechnerischer zusätzlicher Schaden. NNTB: rechnerischer zusätzlicher Nutzen. Keine Wirkungsnachweise.',
+    setting.observational ? '' : 'NNTH: rechnerischer zusätzlicher Schaden. NNTB: rechnerischer zusätzlicher Nutzen. Keine Wirkungsnachweise.',
     withInterval ? intervalNote : '',
     '## Warum dieser Vergleich?', leafletSummary, '## Quellen · ' + checked,
     ...[...setting.sources, leafletStudy, ...(withInterval ? [intervalSource] : [])]

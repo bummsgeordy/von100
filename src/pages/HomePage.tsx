@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import illustration from '../assets/sprechzimmer.webp';
 import IconArray, { Legend } from '../components/IconArray';
 import { example } from '../data/demo';
+import { effectsTitle } from '../data/medicines';
 import Nnt from '../components/Nnt';
 import { inputNnt } from '../lib/nnt';
 import { validateScenario } from '../lib/riskMath';
@@ -38,7 +39,7 @@ export default function HomePage({ base, setBase, onExample, resumeRisk, resumeC
             <Link className="btn outline-btn" to="/compare"><Columns2 />Optionen vergleichen</Link>
           </div>
           <Link className="text-link study-entry no-print" to="/studien"><BookOpenText />Studienbeispiele aus der Endokrinologie <ArrowRight /></Link>
-          <div className="no-print mt-2"><Link className="text-link" to="/nebenwirkungen"><Pill />Nebenwirkungen im Vergleich <ArrowRight /></Link></div>
+          <div className="no-print mt-2"><Link className="text-link effects-link" to="/nebenwirkungen"><Pill />{effectsTitle} <ArrowRight /></Link></div>
         </div>
         <img src={illustration} width="1260" height="516" alt="Arzt und Patientin besprechen gemeinsam eine Grafik." />
       </section>

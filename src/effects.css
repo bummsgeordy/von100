@@ -3,8 +3,42 @@
 .effect-intro .segments button { flex-basis: auto; line-height: 1.25; white-space: normal; hyphens: auto; }
 .effect-byline { margin-block: .45rem .2rem; color: var(--accent-deep); font-weight: 610; }
 .effect-group { color: var(--muted); }
-.drug-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .7rem; }
-.drug-list button { justify-content: space-between; min-height: 50px; padding-inline: .5rem; }
+.effect-arms { font-size: .94rem; line-height: 1.4; margin-top: .3rem; font-weight: 550; }
+.drug-picker h2 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .6rem; font-size: 1.15rem; }
+.drug-picker h2 span { color: var(--muted); font-weight: 510; font-size: .95rem; }
+.drug-picker .library-search { padding-inline: .55rem; gap: .45rem; }
+.drug-picker .library-search input { width: 0; min-height: 42px; }
+.drug-picker .library-search button { margin-right: -.55rem; }
+.drug-list { margin-bottom: 0; }
+.drug-list button { justify-content: space-between; min-height: 42px; padding: .38rem .55rem; font-size: .95rem; }
+.drug-list button:focus-visible { outline-offset: -3px; }
+@media screen and (min-width: 761px) {
+  .effects.tool:not(.presenting) { width: min(1280px, calc(100% - 64px)); max-width: none; }
+  .effects:not(.presenting) .effect-workspace {
+    display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: 1.65rem;
+  }
+  .effects .tool-head .drug-toggle { display: none; }
+  .drug-picker {
+    display: flex; flex-direction: column; position: sticky; top: 1rem; max-height: max(15rem, 100dvh - 11.25rem);
+    border-right: 1px solid var(--line); padding-right: 1rem;
+  }
+  .drug-picker h2, .drug-picker .library-search { flex-shrink: 0; }
+  .drug-list { min-height: 0; overflow-y: auto; position: relative; }
+}
+@media screen and (min-width: 761px) and (max-width: 880px) {
+  .effects.tool:not(.presenting) .tool-head h1 {
+    position: static; width: auto; height: auto; clip-path: none; white-space: normal; font-size: 1.3rem;
+  }
+  .effects.tool:not(.presenting) .tool-head .btn { flex: none; }
+}
+@media screen and (max-width: 760px) {
+  .effects.tool { max-width: 680px; }
+  .drug-picker:not(.expanded) { display: none; }
+  .drug-picker { margin: 1rem 0; }
+  .drug-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .7rem; }
+  .drug-list button { min-height: 44px; }
+  .effects .tool-head .drug-toggle svg { display: block; }
+}
 .effect-layout {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 2rem; border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .85rem;
@@ -16,6 +50,7 @@
 .effect-overview:focus { outline-offset: 4px; }
 .effect-overview .trial-table th:first-child { width: 43%; }
 .effect-overview .trial-table th:last-child { width: 26%; }
+.effect-overview .trial-table th:not(:first-child), .effect-overview .trial-table td { padding-inline: .2rem; }
 .effect-overview .trial-table caption { color: var(--ink); font-size: 1rem; font-weight: 630; }
 .effect-overview .trial-table td { font-weight: 530; }
 .effect-overview .trial-table td:last-child { color: var(--blue); font-weight: 650; }
@@ -37,8 +72,7 @@
 .effects.presenting .effect-result .group-name { font-size: 1.08rem; }
 .effects.presenting .effect-reading p { font-size: 1rem; }
 .effects.presenting .effect-result { width: 100%; }
-@media screen and (max-width: 995px) {
-  .effects.tool { max-width: 680px; }
+@media screen and (max-width: 1130px) {
   .effects .effect-layout { grid-template-columns: minmax(0, 1fr); margin-top: .6rem; padding-top: .2rem; gap: 1rem; }
   .effect-result .results-link { display: flex; }
   .effect-result .pair { margin-top: .28rem; }
@@ -52,6 +86,7 @@
   .effect-intro .segments { flex: 1 1 auto; }
   .effect-intro .segments button { padding: .3rem .44rem; font-size: .9rem; }
   .effects .effect-group, .effects .effect-byline { font-size: .9rem; line-height: 1.37; }
+  .effects .effect-arms { font-size: .87rem; }
   .effects .effect-byline { margin: .36rem 0 .2rem; }
   .effects .effect-result .population-100 { max-width: clamp(105px, 18svh, 150px); }
   .effects .effect-result .group-name { font-size: .94rem; hyphens: auto; }
@@ -73,6 +108,7 @@
   .effects .effect-intro { column-gap: .35rem; }
   .effect-intro .segments button { font-size: .84rem; padding-inline: .28rem; }
   .effect-overview .trial-table th, .effect-overview .trial-table td { font-size: .81rem; }
+  .effect-overview .trial-table th:first-child { width: 36%; }
   .effects .effect-result .group-name { font-size: .86rem; }
   .effect-result .results-link { font-size: .84rem; }
 }

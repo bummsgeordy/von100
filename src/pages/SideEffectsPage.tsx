@@ -1,25 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Monitor, Pill, Search, Table2, X } from 'lucide-react';
-import ToolDialog from '../components/ToolDialog';
+import { ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Monitor, Search, Table2, X } from 'lucide-react';
 import ExportTools from '../components/ExportTools';
 import ExternalLink from '../components/ExternalLink';
 import IconArray, { Legend, ShowGraphics } from '../components/IconArray';
 import Nnt from '../components/Nnt';
-import { checked, intervalSource, leafletStudy, medicines, medicineParams, resolveMedicine,
+import { checked, effectsTitle, intervalSource, leafletStudy, medicines, medicineParams, resolveMedicine,
   type Medicine, type Setting, type Symptom } from '../data/medicines';
-import { background, comparison, effectMarkdown, emergency, intervalNote, leafletSummary,
+import { background, comparison, effectMarkdown, groupLabels, intervalNote, leafletSummary,
   limits, noPeriod, scaleNote } from '../lib/sideEffects';
 import { formatCount } from '../lib/riskMath';
 
 function DrugPicker({ active, pick }: { active?: Medicine; pick: (item: Medicine) => void }) {
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const activeButton = current.current;
+    const list = activeButton?.parentElement;
+    if (query || !activeButton || !list || list.scrollHeight <= list.clientHeight) return;
+    // Keep deep links visible in the rail without scrolling the page away from the graphs.
+    const top = activeButton.offsetTop;
+    const bottom = top + activeButton.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }, [active, query]);
   const normalize = (s: string) => s.toLowerCase().replace(/[-\s]/g, '');
   const filtered = medicines.filter(item =>
     [item.name, item.aliases].some(term => term && normalize(term).includes(normalize(query))));
   return (
     <>
+      <h2>Wirkstoffe <span aria-live="polite">{filtered.length}</span></h2>
       <div className="library-search">
         <Search />
         <input ref={input} type="search" aria-label="Wirkstoff suchen" placeholder="Wirkstoff suchen"
@@ -27,16 +38,15 @@ function DrugPicker({ active, pick }: { active?: Medicine; pick: (item: Medicine
         {query && <button type="button" aria-label="Suche löschen" title="Suche löschen"
           onClick={() => { setQuery(''); input.current?.focus(); }}><X /></button>}
       </div>
-      <div className="dialog-scroll">
-        <div className="topics drug-list">
-          {filtered.map(item => (
-            <button type="button" key={item.id} aria-pressed={item === active} onClick={() => pick(item)}>
-              {item.name}{item === active ? <Check /> : <ChevronRight />}
-            </button>
-          ))}
-        </div>
-        {!filtered.length && <p role="status">Kein passender Wirkstoff.</p>}
+      <div className="topics drug-list">
+        {filtered.map(item => (
+          <button type="button" key={item.id} ref={item === active ? current : undefined} aria-pressed={item === active}
+            onClick={() => { setQuery(''); pick(item); }}>
+            {item.name}{item === active ? <Check /> : <ChevronRight />}
+          </button>
+        ))}
       </div>
+      {!filtered.length && <p role="status">Kein passender Wirkstoff.</p>}
     </>
   );
 }
@@ -84,8 +94,8 @@ function EffectTable({ medicine, setting, symptom, select }: Selection & { selec
         <thead>
           <tr>
             <th scope="col">Ereignis</th>
-            <th scope="col">Mit<span className="sr-only"> {medicine.name}</span></th>
-            <th scope="col">Ohne<span className="sr-only"> {medicine.name}, Placebo</span></th>
+            <th scope="col">{setting.arms?.treatment ?? <>Mit<span className="sr-only"> {medicine.name}</span></>}</th>
+            <th scope="col">{setting.arms?.control ?? <>Ohne<span className="sr-only"> {medicine.name}, Placebo</span></>}</th>
             <th scope="col">Unterschied</th>
           </tr>
         </thead>
@@ -118,6 +128,7 @@ export default function SideEffectsPage() {
   const [present, setPresent] = useState(false);
   const [graphics, setGraphics] = useState(true);
   const toggle = useRef<HTMLButtonElement>(null);
+  const listToggle = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const table = useRef<HTMLElement>(null);
 
@@ -134,6 +145,7 @@ export default function SideEffectsPage() {
   function pick(item: Medicine) {
     setChoosing(false);
     if (item !== selected?.medicine) setParams(medicineParams(item));
+    title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 
@@ -144,25 +156,25 @@ export default function SideEffectsPage() {
     window.scrollTo(0, 0);
   }
 
-  const chooser = (
-    <button type="button" className="btn primary-btn" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-      <Pill />Wirkstoff wählen
-    </button>
-  );
-
   return (
     <article className={'tool studies effects' + (present && selected ? ' presenting' : '')}>
       <div className="tool-head">
-        <h1>Nebenwirkungen</h1>
+        <h1>{effectsTitle}</h1>
         {present && selected ? (
           <label className="check no-print">
             <input type="checkbox" checked={graphics} onChange={event => setGraphics(event.target.checked)} />
             Grafiken
           </label>
-        ) : chooser}
+        ) : selected && (
+          <button type="button" className="btn primary-btn drug-toggle no-print" ref={listToggle}
+            aria-controls="drug-picker" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+            Wirkstoffe {choosing ? <ChevronUp /> : <ChevronDown />}
+          </button>
+        )}
         {selected && (
           <button type="button" ref={toggle} className="btn outline-btn" onClick={() => {
             if (present) toggle.current?.focus({ preventScroll: true });
+            setChoosing(false);
             setPresent(!present);
             window.scrollTo(0, 0);
           }}>
@@ -170,15 +182,20 @@ export default function SideEffectsPage() {
           </button>
         )}
       </div>
-      {choosing && (
-        <ToolDialog title="Wirkstoff wählen" close={() => setChoosing(false)}>
-          <DrugPicker active={selected?.medicine} pick={pick} />
-        </ToolDialog>
-      )}
-      {!selected ? (
-        <p role="alert">Diese Kombination aus Wirkstoff, Gruppe und Ereignis ist nicht verfügbar. Bitte einen Wirkstoff wählen.</p>
-      ) : (
-        <>
+      {!selected && <p role="alert">Diese Kombination aus Wirkstoff, Gruppe und Ereignis ist nicht verfügbar. Bitte einen Wirkstoff wählen.</p>}
+      <div className="effect-workspace">
+        {(!present || !selected) && (
+          <aside id="drug-picker" className={'drug-picker no-print' + (choosing || !selected ? ' expanded' : '')}
+            aria-label="Wirkstoffe" onKeyDown={event => {
+              if (choosing && event.key === 'Escape') {
+                setChoosing(false);
+                listToggle.current?.focus();
+              }
+            }}>
+            <DrugPicker active={selected?.medicine} pick={pick} />
+          </aside>
+        )}
+        {selected && <div className="effect-content">
           <div className="effect-intro">
             <h2 tabIndex={-1} ref={title}>{selected.medicine.name}</h2>
             <StudyChoice {...selected} choose={setting => {
@@ -189,6 +206,7 @@ export default function SideEffectsPage() {
           </div>
           <p className="effect-byline">{selected.setting.dose} · {selected.setting.period ?? noPeriod} · {selected.setting.study}</p>
           <p className="effect-group">{selected.setting.shortPopulation ?? selected.setting.population}</p>
+          {selected.setting.arms && <p className="effect-arms">{selected.setting.arms.note}</p>}
           <div className="effect-layout">
             <ShowGraphics.Provider value={!present || graphics}>
               <Result {...selected} showTable={() => {
@@ -198,7 +216,7 @@ export default function SideEffectsPage() {
             </ShowGraphics.Provider>
             <section className="effect-overview" ref={table} tabIndex={-1} aria-label="Nebenwirkungen im Vergleich">
               <EffectTable {...selected} select={select} />
-              <p>{background}</p>
+              <p>{background(selected.setting)}</p>
               <p className="muted">{scaleNote} {limits}</p>
               <h3>Warum dieser Vergleich?</h3>
               <p>{leafletSummary}</p>
@@ -223,26 +241,27 @@ export default function SideEffectsPage() {
             name={['nebenwirkungen', selected.medicine.id, selected.setting.id].join('-')}
             studyUrl={window.location.origin + window.location.pathname + '#/nebenwirkungen?' +
               medicineParams(selected.medicine, selected.setting, selected.symptom)} />}
-        </>
-      )}
+        </div>}
+      </div>
     </article>
   );
 }
 
 function Result({ medicine, setting, symptom, showTable }: Selection & { showTable: () => void }) {
   const f = comparison(medicine, setting, symptom);
+  const labels = groupLabels(medicine, setting);
   return (
     <section className="study-body effect-result" aria-label="Ausgewähltes Ereignis">
       <div className="outcome-head">
         <h3>{symptom.label}</h3>
         <button type="button" className="results-link no-print" onClick={showTable}>
-          <Table2 />Tabelle ({setting.symptoms.length})
+          <Table2 />Tabelle{setting.symptoms.length > 1 && ' (' + setting.symptoms.length + ')'}
         </button>
       </div>
       {symptom.subgroup && <p className="subgroup">{symptom.subgroup}</p>}
       <div className="pair">
-        <IconArray label={'Mit ' + medicine.name} denominator={setting.per} events={f.icons.drug} />
-        <IconArray label="Ohne (Placebo)" denominator={setting.per} events={f.icons.control} />
+        <IconArray label={labels.treatment} denominator={setting.per} events={f.icons.drug} belowOne={f.belowOne.drug} />
+        <IconArray label={labels.control} denominator={setting.per} events={f.icons.control} belowOne={f.belowOne.control} />
       </div>
       <Legend denominator={setting.per} rounded />
       <div className="effect-reading" role="status" aria-atomic="true">
@@ -252,7 +271,7 @@ function Result({ medicine, setting, symptom, showTable }: Selection & { showTab
         {f.rounding && <p>{f.rounding}</p>}
         <p>{f.nnt.caution}</p>
       </div>
-      {medicine.id === 'ramipril' && <p className="emergency">{emergency}</p>}
+      {medicine.warning && <p className="emergency">{medicine.warning}</p>}
       <p className="original-values">{f.raw} {f.range}</p>
       <Nnt note={{ ...f.nnt, caution: '' }} />
     </section>

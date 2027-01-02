@@ -9,6 +9,7 @@ interface Props {
   events: number;
   denominator: RiskDenominator;
   goal?: boolean;
+  belowOne?: boolean;
 }
 
 // Reuse a single row of figures. Clipping is on whole cells, never on a person.
@@ -54,7 +55,7 @@ const Population = memo(function Population({ events, denominator }: Omit<Props,
   );
 });
 
-export default function IconArray({ label, events, denominator, goal = false }: Props) {
+export default function IconArray({ label, events, denominator, goal = false, belowOne = false }: Props) {
   const caption = useId();
   const graphics = useContext(ShowGraphics);
   return (
@@ -62,12 +63,12 @@ export default function IconArray({ label, events, denominator, goal = false }: 
       <figcaption id={caption}>
         <span className="group-name">{label}</span>{' '}
         <span className="frequency-number">
-          <strong>{formatCount(events)}</strong> von {formatCount(denominator)}{' '}
+          <strong>{belowOne ? '< 1' : formatCount(events)}</strong> von {formatCount(denominator)}{' '}
           <span className={graphics ? 'sr-only' : 'with-event'}>{goal ? 'Personen erreichten das Ziel' : 'Personen mit Ereignis'}</span>
         </span>
       </figcaption>
       {graphics && <Population events={events} denominator={denominator} />}
-      <p className="remaining">{goal ? 'Ziel nicht erreicht: ' : ''}{formatCount(denominator - events)}{!goal && ' ohne Ereignis'}</p>
+      <p className="remaining">{goal ? 'Ziel nicht erreicht: ' : ''}{belowOne ? 'Über ' + formatCount(denominator - 1) : formatCount(denominator - events)}{!goal && ' ohne Ereignis'}</p>
     </figure>
   );
 }
