@@ -15,7 +15,8 @@ export default function AboutPage() {
             <h2>Was von100 kann</h2>
             <p>Du bringst die Zahlen aus einer Studie oder Leitlinie mit. von100 stellt sie für gleich große
               Gruppen dar. So werden mögliche Vorteile und Nachteile einer Behandlung nebeneinander sichtbar.</p>
-            <p>Die veränderbaren Beispiele sind erfunden. Die <Link to="/studien">Studien zur Endokrinologie</Link> und
+            <p>Die veränderbaren Beispiele sind erfunden. Die <Link to="/studien">Studien zur Endokrinologie</Link>,
+              die <Link to="/nebenwirkungen">Vergleiche zu Nebenwirkungen</Link> und
               das <Link to="/evidence?thema=studie">Beispiel zu ASS</Link> zeigen dagegen veröffentlichte Gruppendaten.
               Diese Zahlen lassen sich nicht bearbeiten.</p>
           </section>

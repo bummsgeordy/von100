@@ -10,6 +10,7 @@ import CompareOptionsPage from './pages/CompareOptionsPage';
 import EvidencePage from './pages/EvidencePage';
 import HomePage from './pages/HomePage';
 import RiskBuilderPage from './pages/RiskBuilderPage';
+import SideEffectsPage from './pages/SideEffectsPage';
 import StudiesPage from './pages/StudiesPage';
 
 const navItems = [
@@ -17,6 +18,7 @@ const navItems = [
   { to: '/risk-builder', label: 'Risiko erklären' },
   { to: '/compare', label: 'Optionen vergleichen' },
   { to: '/studien', label: 'Studien' },
+  { to: '/nebenwirkungen', label: 'Nebenwirkungen' },
   { to: '/evidence', label: 'Wissen & Quellen' },
   { to: '/about', label: 'Über von100' },
 ];
@@ -70,7 +72,7 @@ export default function App() {
     // Keep the skip link first in the tab order on initial load.
     const previous = previousEntry.current;
     previousEntry.current = { key, pathname };
-    if (previous.key === key || (pathname === '/studien' && previous.pathname === pathname)) return;
+    if (previous.key === key || (['/studien', '/nebenwirkungen'].includes(pathname) && previous.pathname === pathname)) return;
     main.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname, search, key]);
@@ -91,6 +93,7 @@ export default function App() {
           <Route path="/risk-builder" element={<RiskBuilderPage draft={scenario} />} />
           <Route path="/compare" element={<CompareOptionsPage draft={comparison} />} />
           <Route path="/studien" element={<StudiesPage />} />
+          <Route path="/nebenwirkungen" element={<SideEffectsPage />} />
           <Route path="/evidence" element={<EvidencePage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -72,13 +72,15 @@ export default function IconArray({ label, events, denominator, goal = false }: 
   );
 }
 
-export function Legend({ denominator, goal = false }: { denominator: RiskDenominator; goal?: boolean }) {
+export function Legend({ denominator, goal = false, rounded = false }: {
+  denominator: RiskDenominator; goal?: boolean; rounded?: boolean;
+}) {
   if (!useContext(ShowGraphics)) return null;
   return (
     <div className="legend">
       <span><i />{goal ? 'Ziel erreicht' : 'Mit Ereignis'}</span>
       <span><i />{goal ? 'Ziel nicht erreicht' : 'Ohne Ereignis'}</span>
-      <span>1 {denominator === 100 ? 'Figur' : 'Punkt'} = 1 Person</span>
+      <span>1 {denominator === 100 ? 'Figur' : 'Punkt'} = 1 Person{rounded && ' · gerundet'}</span>
     </div>
   );
 }

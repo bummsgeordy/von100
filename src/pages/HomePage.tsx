@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, BookOpenText, Columns2, Scale } from 'lucide-react';
+import { ArrowRight, BookOpen, BookOpenText, Columns2, Pill, Scale } from 'lucide-react';
 import { Link } from 'react-router';
 import illustration from '../assets/sprechzimmer.webp';
 import IconArray, { Legend } from '../components/IconArray';
@@ -38,6 +38,7 @@ export default function HomePage({ base, setBase, onExample, resumeRisk, resumeC
             <Link className="btn outline-btn" to="/compare"><Columns2 />Optionen vergleichen</Link>
           </div>
           <Link className="text-link study-entry no-print" to="/studien"><BookOpenText />Studienbeispiele aus der Endokrinologie <ArrowRight /></Link>
+          <div className="no-print mt-2"><Link className="text-link" to="/nebenwirkungen"><Pill />Nebenwirkungen im Vergleich <ArrowRight /></Link></div>
         </div>
         <img src={illustration} width="1260" height="516" alt="Arzt und Patientin besprechen gemeinsam eine Grafik." />
       </section>

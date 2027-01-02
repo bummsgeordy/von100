@@ -1,0 +1,97 @@
+.effects .effect-intro { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.3rem; }
+.effect-intro h2:focus { outline: none; }
+.effect-intro .segments button { flex-basis: auto; line-height: 1.25; white-space: normal; hyphens: auto; }
+.effect-byline { margin-block: .45rem .2rem; color: var(--accent-deep); font-weight: 610; }
+.effect-group { color: var(--muted); }
+.drug-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .7rem; }
+.drug-list button { justify-content: space-between; min-height: 50px; padding-inline: .5rem; }
+.effect-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem; border-top: 1px solid var(--line); padding-top: .75rem; margin-top: .85rem;
+}
+.effect-result .pair { margin-top: .9rem; }
+.effect-result .results-link { display: none; }
+.effect-result .original-values { margin-top: .65rem; }
+.effect-overview { scroll-margin-top: 5rem; }
+.effect-overview:focus { outline-offset: 4px; }
+.effect-overview .trial-table th:first-child { width: 43%; }
+.effect-overview .trial-table th:last-child { width: 26%; }
+.effect-overview .trial-table caption { color: var(--ink); font-size: 1rem; font-weight: 630; }
+.effect-overview .trial-table td { font-weight: 530; }
+.effect-overview .trial-table td:last-child { color: var(--blue); font-weight: 650; }
+.effect-overview .trial-table tr { position: relative; }
+.effect-overview .trial-table button::after { content: ''; position: absolute; inset: 0; }
+.effect-overview .trial-table tbody tr:hover { background: var(--wash); }
+.effect-overview .trial-table .chosen { box-shadow: inset 3px 0 var(--blue); }
+.effect-overview p, .effect-source p { font-size: .95rem; line-height: 1.5; margin: .55rem 0; }
+.effect-overview .text-link, .effect-source .text-link { font-size: .91rem; }
+.effect-overview h3 { margin-top: 1.2rem; }
+.effect-overview .trial-table { margin-bottom: 1rem; }
+.effect-source { border-top: 1px solid var(--line); padding-block: 1rem; margin-top: 1.4rem; }
+.effect-reading { border-left: 3px solid var(--accent); background: var(--wash); padding: .65rem .9rem; margin-top: .8rem; }
+.effect-reading strong { color: var(--accent-deep); font-size: 1.12rem; }
+.effect-reading p { font-size: .95rem; margin-top: .12rem; }
+.effects .emergency { font-weight: 630; margin-top: .7rem; color: var(--danger); }
+.effects.presenting { max-width: 1152px; }
+.effects.presenting .effect-layout { gap: 1.65rem; }
+.effects.presenting .effect-result .group-name { font-size: 1.08rem; }
+.effects.presenting .effect-reading p { font-size: 1rem; }
+.effects.presenting .effect-result { width: 100%; }
+@media screen and (max-width: 995px) {
+  .effects.tool { max-width: 680px; }
+  .effects .effect-layout { grid-template-columns: minmax(0, 1fr); margin-top: .6rem; padding-top: .2rem; gap: 1rem; }
+  .effect-result .results-link { display: flex; }
+  .effect-result .pair { margin-top: .28rem; }
+  .effect-overview { border-top: 1px solid var(--line); padding-top: .6rem; }
+  .effect-overview .trial-table th:first-child { width: 40%; }
+  .effect-overview .trial-table th:last-child { width: 28%; }
+}
+@media screen and (max-width: 640px) {
+  .effects .effect-intro { gap: .45rem .7rem; }
+  .effects .effect-intro h2 { font-size: 1.26rem; }
+  .effect-intro .segments { flex: 1 1 auto; }
+  .effect-intro .segments button { padding: .3rem .44rem; font-size: .9rem; }
+  .effects .effect-group, .effects .effect-byline { font-size: .9rem; line-height: 1.37; }
+  .effects .effect-byline { margin: .36rem 0 .2rem; }
+  .effects .effect-result .population-100 { max-width: clamp(105px, 18svh, 150px); }
+  .effects .effect-result .group-name { font-size: .94rem; hyphens: auto; }
+  .effects .effect-result .legend { margin-top: .4rem; }
+  .effects .effect-result .nnt { padding: .65rem .75rem; margin-block: .75rem; }
+  .effect-reading { margin-top: .55rem; padding: .55rem .7rem; }
+  .effect-reading strong { font-size: 1.04rem; }
+  .effects .study-body .outcome-head h3 { padding-block: .25rem; }
+  .effect-overview .trial-table th, .effect-overview .trial-table td { font-size: .87rem; padding-inline: .24rem; }
+  .effect-overview .trial-table th:last-child { hyphens: auto; }
+  .effect-overview .trial-table button { padding: .36rem .08rem; }
+  .effect-overview { scroll-margin-top: 6rem; }
+  .drug-list { gap: 0 .45rem; }
+  .drug-list button { font-size: .94rem; padding-inline: .36rem; gap: .2rem; }
+}
+@media screen and (max-width: 380px) {
+  .drug-list button { font-size: .87rem; }
+  .drug-list button[aria-pressed=false] svg { display: none; }
+  .effects .effect-intro { column-gap: .35rem; }
+  .effect-intro .segments button { font-size: .84rem; padding-inline: .28rem; }
+  .effect-overview .trial-table th, .effect-overview .trial-table td { font-size: .81rem; }
+  .effects .effect-result .group-name { font-size: .86rem; }
+  .effect-result .results-link { font-size: .84rem; }
+}
+@media screen and (max-width: 355px) {
+  .effects .effect-group, .effects .effect-byline { line-height: 1.3; }
+  .effects .effect-intro h2 { font-size: 1.12rem; }
+  .effects .effect-intro:has(.segments + .segments) .segments:first-of-type { flex: 1 1 60%; }
+  .effects .effect-intro .segments button { min-width: 0; }
+  .effects .effect-result .population-100 { max-width: 90px; }
+}
+@media print {
+  .effects .effect-layout { display: block; margin-top: 4pt; padding-top: 4pt; }
+  .effects .effect-overview { margin-top: 10pt; }
+  .effect-result, .effect-source, .effect-overview tr { break-inside: avoid; }
+  .effects .effect-source { margin-block: 5pt; padding-block: 3pt; }
+  .effects .effect-overview .trial-table button { padding: 0; }
+  .effects .effect-overview .trial-table th:first-child { width: 46%; }
+  .effects .effect-overview .trial-table caption { margin-bottom: 3pt; }
+  .effects .effect-source .reference-list { margin-bottom: 3pt; }
+  .effects .effect-reading { margin-top: 3pt; padding-block: 4pt; }
+  .effects .effect-group, .effects .effect-byline, .effects .effect-overview p { margin-block: 3pt; }
+}

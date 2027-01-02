@@ -111,7 +111,7 @@ interface Dose {
   serious: number;
 }
 
-// SURMOUNT-1, Tables 2 and 3. Same placebo group for all three doses.
+// SURMOUNT-1, Tables 2 and 4. Same placebo group for all three doses.
 const doses: Dose[] = [
   {
     mg: 5, participants: 630, mean: -15, difference: '−11,9 Prozentpunkte (95-%-KI −13,4 bis −10,4)',
@@ -142,7 +142,7 @@ function tirzepatide(dose: Dose): Trial {
     control: 'Placebo', treatment: `Tirzepatid ${dose.mg} mg`, period: 'Nach 72 Wochen', per: 100,
     context: 'Zufällige Zuteilung, doppelblind: wöchentliche Injektion und begleitende Lebensstilmaßnahmen. Die Studie umfasste auch die Zeit der Dosissteigerung.',
     caution: 'Alle drei Dosierungen werden mit derselben Placebogruppe verglichen. Die Zahlen zeigen keinen direkten Vergleich mit Semaglutid.',
-    source: pubmed(35658024, 'Jastreboff et al. · NEJM 2022, Tab. 2 und 3'),
+    source: pubmed(35658024, 'Jastreboff et al. · NEJM 2022, Tab. 2 und 4'),
     references: [{ title: 'Volltext · SURMOUNT-1', url: 'https://doi.org/10.1056/NEJMoa2206038' }],
     meanWeight: { control: -3.1, treatment: dose.mean, difference: dose.difference },
     endpoints: [
@@ -265,7 +265,8 @@ function surmount2(dose: 10 | 15): Trial {
   };
 }
 
-const withoutDiabetes = [semaglutide, stepUp, ...doses.map(tirzepatide)];
+export const weightPlaceboTrials = { semaglutide, tirzepatide: doses.map(tirzepatide) };
+const withoutDiabetes = [semaglutide, stepUp, ...weightPlaceboTrials.tirzepatide];
 const withDiabetes = [step2, stepUpT2, surmount2(10), surmount2(15)];
 export const weightGroups = [
   { title: 'Ohne Diabetes', examples: [comparison, ...withoutDiabetes] },

@@ -517,11 +517,93 @@ describe('Studien in der Sprechstunde', () => {
   });
 });
 
+describe('Nebenwirkungen im Gespräch', () => {
+  it('wechselt aus der Startseite über die Suche zu Dosis, Ereignis und Population', () => {
+    visit('/');
+    follow('Nebenwirkungen im Vergleich');
+    expect(document.title).toBe('Nebenwirkungen · von100');
+    expect(screen.getByRole('figure', { name: /Mit Metformin 8 von 100/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Ohne \(Placebo\) 4 von 100/ })).toBeTruthy();
+    expect(screen.getByText('NNTH ≈ 27')).toBeTruthy();
+    expect(screen.getByText(/397 Laien/)).toBeTruthy();
+    press('Wirkstoff wählen');
+    const search = screen.getByRole('searchbox', { name: 'Wirkstoff suchen' });
+    const type = (value: string) => fireEvent.change(search, { target: { value } });
+    type('unbekannt');
+    expect(screen.getByText('Kein passender Wirkstoff.')).toBeTruthy();
+    type('Carbergolin');
+    expect(button('Cabergolin')).toBeTruthy();
+    type('levothyroxin');
+    expect(button('L-Thyroxin')).toBeTruthy();
+    type('TIRZE');
+    press('Tirzepatid');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    press('Tabelle (5)');
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Nebenwirkungen im Vergleich' }));
+    press('Durchfall');
+    press('15 mg');
+    expect(screen.getByRole('heading', { name: 'Durchfall' })).toBeTruthy();
+    expect(download()).toContain('Tirzepatid 145 von 630, Placebo 47 von 643');
+    expect(download()).toContain('NNTH ≈ 7');
+    expect(download()).toContain('SURMOUNT-1');
+    press('Typ-2-Diabetes');
+    expect(button('15 mg').getAttribute('aria-pressed')).toBe('true');
+    expect(download()).toContain('Tirzepatid 14 von 121, Placebo 9 von 115');
+    expect(download()).toContain('SURPASS-1');
+    expect(download()).not.toContain('SURMOUNT-1');
+  });
+
+  it('gibt nur passende Dosen frei und blendet auf Wunsch nur die Bilder aus', () => {
+    const { container } = visit('/nebenwirkungen?mittel=semaglutid&ereignis=durchfall');
+    expect(download()).toContain('412 von 1.306');
+    press('Typ-2-Diabetes');
+    expect(screen.queryByRole('button', { name: '2,4 mg' })).toBeNull();
+    expect(download()).toContain('16 von 128');
+    press('1 mg');
+    expect(download()).toContain('14 von 130');
+    press('Gesprächsansicht');
+    fireEvent.click(screen.getByLabelText('Grafiken'));
+    expect(container.querySelector('.population')).toBeNull();
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Mit Semaglutid 11 von 100/ })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(button('Gesprächsansicht'));
+    expect(container.querySelectorAll('.population')).toHaveLength(2);
+  });
+
+  it('teilt nur die geprüften Parameter und exportiert die gewählte Studie', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const params = 'mittel=ramipril&gruppe=hope&ereignis=husten';
+    visit('/nebenwirkungen?' + params + '&name=fremd');
+    press('Studienlink kopieren');
+    await screen.findByText('Studienlink in die Zwischenablage kopiert.');
+    expect(writeText).toHaveBeenCalledWith(window.location.origin + window.location.pathname + '#/nebenwirkungen?' + params);
+    expect(download()).toContain('Pause oder Abbruch wegen Husten');
+    expect(download()).toContain('112 rufen');
+    expect(download()).not.toContain('fremd');
+  });
+
+  it('zeigt bei fehlerhafter Zuordnung keine Ersatzdaten und ermöglicht eine neue Auswahl', () => {
+    visit('/nebenwirkungen?mittel=metformin&gruppe=hope');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('figure')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Markdown' })).toBeNull();
+    press('Wirkstoff wählen');
+    press('Losartan');
+    expect(screen.getByText('Keine zeitbezogene NNT')).toBeTruthy();
+    press('Diabetische Nierenerkrankung');
+    expect(download()).toContain('RENAAL');
+    expect(download()).toContain('NNTH ≈ 25');
+  });
+});
+
 describe('Zugängliche Seitenstruktur', () => {
   it.each(['/', '/risk-builder', '/compare', '/studien', '/studien?thema=gewicht', '/studien?thema=basedow',
     '/studien?thema=knochen&beispiel=active&ziel=andere',
     '/studien?thema=gewicht-halten', '/studien?thema=nach-denosumab', '/studien?thema=unterfunktion',
     '/studien?thema=phpt', '/studien?thema=mikrokarzinom',
+    '/nebenwirkungen', '/nebenwirkungen?mittel=tirzepatid', '/nebenwirkungen?mittel=ramipril',
     '/evidence', '/evidence?thema=studie', '/about'])(
     'prüft Beschriftungen, ARIA und Struktur auf %s', async path => {
       visit(path);
