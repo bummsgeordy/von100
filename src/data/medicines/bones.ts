@@ -11,7 +11,7 @@ export const alendronate: Medicine = {
   settings: [{
     id: 'fit', label: 'FIT', study: 'FIT', dose: 'täglich 5 mg, nach 2 Jahren 10 mg',
     population: 'Frauen nach den Wechseljahren, 54 bis 81 Jahre, mit niedriger Knochendichte am Schenkelhals und ohne Wirbelbruch.',
-    period: 'im Mittel 4,2 Jahre', per: 1000,
+    period: 'im Mittel 4,2 Jahre',
     context: 'Die Studie prüfte die tägliche Einnahme, nicht 70 mg einmal wöchentlich. Ausgeschlossen waren unter anderem Frauen, die wegen Magenbeschwerden täglich Arzneimittel brauchten oder kürzlich ein Magen- oder Zwölffingerdarmgeschwür hatten.',
     sources: [pubmed(9875874, 'Cummings et al. · JAMA 1998'), {
       title: 'FIT · Volltext, Tab. 4',
@@ -30,7 +30,6 @@ export const alendronate: Medicine = {
 const horizon = {
   study: 'HORIZON-PFT', dose: '5 mg als jährliche Infusion',
   population: 'Frauen nach den Wechseljahren, 65 bis 89 Jahre, mit Osteoporose.',
-  per: 1000 as const,
   sources: [doi('Black et al. · NEJM 2007, Tab. 3', '10.1056/NEJMoa067312'), nogg],
 };
 
@@ -62,7 +61,7 @@ export const denosumab: Medicine = {
   settings: [{
     id: 'freedom', label: 'FREEDOM', study: 'FREEDOM', dose: '60 mg alle 6 Monate unter die Haut',
     population: 'Frauen nach den Wechseljahren, 60 bis 90 Jahre, mit Osteoporose.',
-    period: '3 Jahre', per: 1000,
+    period: '3 Jahre',
     context: 'Beide Gruppen erhielten Calcium und Vitamin D. Die Auswertung zur Sicherheit umfasst die behandelten Frauen. Schwere Hautinfektionen sind in den Gesamtzahlen enthalten. Die Auswahl bildet seltene Risiken nicht vollständig ab. Bei schwerer Nierenschwäche oder Dialyse ist das Risiko eines zu niedrigen Calciumspiegels besonders wichtig.',
     sources: [doi('Cummings et al. · NEJM 2009, Tab. 3 und Text', '10.1056/NEJMoa0809493'), {
       title: 'EMA · Prolia, Abschnitt 4.4, Calcium und Nierenfunktion',

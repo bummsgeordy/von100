@@ -18,7 +18,7 @@ const doseComparison = {
 export const thiamazole: Medicine = {
   id: 'thiamazol', name: 'Thiamazol', aliases: 'Methimazol Methimazole Thyrozol', warning,
   settings: [{
-    ...doseComparison, id: 'nakamura', label: '12 Wochen', study: 'Nakamura et al.', per: 100, period: '12 Wochen',
+    ...doseComparison, id: 'nakamura', label: '12 Wochen', study: 'Nakamura et al.', period: '12 Wochen',
     population: 'Menschen mit neu diagnostiziertem Morbus Basedow in vier japanischen Zentren.',
     context: 'Zufällige Zuteilung zu den Behandlungen. Anfangs zweimal 15 mg oder einmal 15 mg pro Tag, danach Anpassung nach Laborwerten. Gezeigt sind die Sicherheitsdaten der beiden Thiamazol-Gruppen, nicht die dritte Gruppe mit Propylthiouracil.',
     sources: [pubmed(17389704, 'Nakamura et al. · JCEM 2007, Tab. 3'), thiamazoleInfo, eta],
@@ -30,7 +30,7 @@ export const thiamazole: Medicine = {
     ]),
   }, {
     ...doseComparison, id: 'agranulozytose', label: 'Agranulozytose', study: 'Yoshimura Noh et al. · Beobachtungsstudie',
-    period: 'Behandlung im Median 665 Tage über alle Dosen', per: 1000, observational: true,
+    period: 'Behandlung im Median 665 Tage über alle Dosen', observational: 'dose',
     population: 'Menschen mit Morbus Basedow in einer japanischen Spezialklinik (2005 bis 2022).',
     context: 'Weniger als 500 Granulozyten pro µl Blut. Die Nenner schließen frühe Ausfälle vor Tag 90 aus. Es ist kein 90-Tage-Risiko. Die mediane Behandlungsdauer gilt für alle 18.259 mit Thiamazol Behandelten, nicht für die einzelne Dosis. Krankheitsschwere und Behandlungsjahr können die Gruppen unterscheiden.',
     sources: [doi('Yoshimura Noh et al. · Endocrine Journal 2024, Tab. 3', '10.1507/endocrj.EJ24-0135'), thiamazoleInfo, eta],
@@ -50,7 +50,7 @@ const arms = {
 export const carbimazole: Medicine = {
   id: 'carbimazol', name: 'Carbimazol', aliases: 'Carbimazole', warning,
   settings: [{
-    arms, id: 'edmonds', label: '15 bis 65 Jahre', study: 'Edmonds et al.', per: 100, period: '12 Monate',
+    arms, id: 'edmonds', label: '15 bis 65 Jahre', study: 'Edmonds et al.', period: '12 Monate',
     dose: 'zunächst in beiden Gruppen 60 mg täglich',
     population: '15- bis 65-Jährige mit erstmals diagnostiziertem Morbus Basedow in Großbritannien.',
     context: 'Historische Studie: Erst nach einem Monat unterschieden sich die Behandlungen. Eine Gruppe blieb bei 60 mg und erhielt zusätzlich L-Thyroxin, die andere reduzierte die Dosis. Von 95 zufällig zugeteilten Personen beendeten 70 die Therapie. Fallzahlen für Hautausschlag laut Cochrane. Zu Abbrüchen wegen Nebenwirkungen nennen Cochrane und NICE unterschiedliche Zahlen. Dafür zeigen wir keine Schätzung.',
@@ -61,7 +61,7 @@ export const carbimazole: Medicine = {
       }, carbimazoleInfo, eta],
     symptoms: observed(46, 49, [['haut', 'Hautausschlag', 5, 7]]),
   }, {
-    arms, id: 'wood', label: 'Kinder und Jugendliche', study: 'Wood et al.', per: 100,
+    arms, id: 'wood', label: 'Kinder und Jugendliche', study: 'Wood et al.',
     dose: 'ab Monat 6 im Mittel 0,61 bzw. 0,30 mg/kg täglich',
     period: '3 Jahre Therapie, 1 Jahr Nachbeobachtung',
     population: 'Kinder von 2 bis unter 17 Jahren mit neu festgestellter Schilddrüsenüberfunktion in Großbritannien.',

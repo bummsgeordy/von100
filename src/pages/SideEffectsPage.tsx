@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Monitor, Search, Table2, X } from 'lucide-react';
 import ExportTools from '../components/ExportTools';
 import ExternalLink from '../components/ExternalLink';
-import IconArray, { Legend, ShowGraphics } from '../components/IconArray';
+import { Population, ShowGraphics } from '../components/IconArray';
 import Nnt from '../components/Nnt';
 import { checked, effectsTitle, intervalSource, leafletStudy, medicines, medicineParams, resolveMedicine,
-  type Medicine, type Setting, type Symptom } from '../data/medicines';
-import { background, comparison, effectMarkdown, groupLabels, intervalNote, leafletSummary,
-  limits, noPeriod, scaleNote } from '../lib/sideEffects';
+  type Medicine, type Scale, type Setting, type Symptom } from '../data/medicines';
+import { background, comparison, effectMarkdown, frequency, groupLabels, intervalNote, leafletSummary,
+  limits, noPeriod, scaleNote, unitFor } from '../lib/sideEffects';
 import { formatCount } from '../lib/riskMath';
 
 function DrugPicker({ active, pick }: { active?: Medicine; pick: (item: Medicine) => void }) {
   const [query, setQuery] = useState('');
+  const [pillsOnly, setPillsOnly] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -24,13 +25,18 @@ function DrugPicker({ active, pick }: { active?: Medicine; pick: (item: Medicine
     const bottom = top + activeButton.offsetHeight;
     if (top < list.scrollTop) list.scrollTop = top;
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
-  }, [active, query]);
+  }, [active, query, pillsOnly]);
   const normalize = (s: string) => s.toLowerCase().replace(/[-\s]/g, '');
-  const filtered = medicines.filter(item =>
-    [item.name, item.aliases].some(term => term && normalize(term).includes(normalize(query))));
+  const filtered = medicines.filter(item => (!pillsOnly || item.pill) &&
+    [item.name, item.aliases, item.pill].some(term => term && normalize(term).includes(normalize(query))));
   return (
     <>
-      <h2>Wirkstoffe <span aria-live="polite">{filtered.length}</span></h2>
+      <div className="drug-filters">
+        <h2>Wirkstoffe <span aria-live="polite">{filtered.length}</span></h2>
+        <button type="button" aria-pressed={pillsOnly} onClick={() => { setPillsOnly(!pillsOnly); setQuery(''); }}>
+          {pillsOnly && <Check />}Pille
+        </button>
+      </div>
       <div className="library-search">
         <Search />
         <input ref={input} type="search" aria-label="Wirkstoff suchen" placeholder="Wirkstoff suchen"
@@ -42,10 +48,12 @@ function DrugPicker({ active, pick }: { active?: Medicine; pick: (item: Medicine
         {filtered.map(item => (
           <button type="button" key={item.id} ref={item === active ? current : undefined} aria-pressed={item === active}
             onClick={() => { setQuery(''); pick(item); }}>
-            {item.name}{item === active ? <Check /> : <ChevronRight />}
+            <span>{item.pill && <><small>{item.pill}</small>{' '}</>}{item.name}</span>
+            {item === active ? <Check /> : <ChevronRight />}
           </button>
         ))}
       </div>
+      {pillsOnly && filtered.some(item => item.pill === 'Kombipille') && <small className="muted">EE = Ethinylestradiol</small>}
       {!filtered.length && <p role="status">Kein passender Wirkstoff.</p>}
     </>
   );
@@ -55,6 +63,7 @@ interface Selection {
   medicine: Medicine;
   setting: Setting;
   symptom: Symptom;
+  per: Scale;
 }
 
 function StudyChoice({ medicine, setting, choose }: Pick<Selection, 'medicine' | 'setting'> & {
@@ -65,7 +74,7 @@ function StudyChoice({ medicine, setting, choose }: Pick<Selection, 'medicine' |
   return (
     <>
       {groups.length > 1 && (
-        <div className="segments no-print" role="group" aria-label="Personengruppe">
+        <div className="segments no-print" role="group" aria-label={medicine.pill ? 'Thema' : 'Personengruppe'}>
           {groups.map(group => (
             <button type="button" key={group} aria-pressed={group === setting.cohort} onClick={() => {
               const matches = medicine.settings.filter(item => item.cohort === group);
@@ -86,12 +95,12 @@ function StudyChoice({ medicine, setting, choose }: Pick<Selection, 'medicine' |
   );
 }
 
-function EffectTable({ medicine, setting, symptom, select }: Selection & { select: (row: Symptom) => void }) {
+function EffectTable({ medicine, setting, symptom, per, select }: Selection & { select: (row: Symptom) => void }) {
   return (
     <div className="trial-table">
       <table>
-        <caption>{medicine.name} · je {formatCount(setting.per)} Personen, gerundet</caption>
-        <thead>
+        <caption>{medicine.name} · je {formatCount(per)} {unitFor(setting)}, gerundet</caption>
+        <thead className={setting.observational ? 'long-values' : undefined}>
           <tr>
             <th scope="col">Ereignis</th>
             <th scope="col">{setting.arms?.treatment ?? <>Mit<span className="sr-only"> {medicine.name}</span></>}</th>
@@ -101,7 +110,7 @@ function EffectTable({ medicine, setting, symptom, select }: Selection & { selec
         </thead>
         <tbody>
           {setting.symptoms.map(row => {
-            const values = comparison(medicine, setting, row);
+            const values = comparison(medicine, setting, row, per);
             return (
               <tr className={symptom === row ? 'chosen' : ''} key={row.id}>
                 <th scope="row">
@@ -144,14 +153,19 @@ export default function SideEffectsPage() {
 
   function pick(item: Medicine) {
     setChoosing(false);
-    if (item !== selected?.medicine) setParams(medicineParams(item));
+    if (item !== selected?.medicine) {
+      const keep = item.pill && selected?.medicine.pill
+        ? item.settings.find(group => group.id === selected.setting.id) : undefined;
+      const row = keep?.symptoms.find(entry => entry.id === selected?.symptom.id);
+      setParams(medicineParams(item, keep, row, selected?.per));
+    }
     title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 
   function select(row: Symptom) {
     if (!selected) return;
-    if (row !== selected.symptom) setParams(medicineParams(selected.medicine, selected.setting, row));
+    if (row !== selected.symptom) setParams(medicineParams(selected.medicine, selected.setting, row, selected.per));
     title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -196,15 +210,25 @@ export default function SideEffectsPage() {
           </aside>
         )}
         {selected && <div className="effect-content">
-          <div className="effect-intro">
+          <div className="effect-heading">
             <h2 tabIndex={-1} ref={title}>{selected.medicine.name}</h2>
+            <div className="segments effect-scale no-print" role="group" aria-label="Bezugsgröße">
+              {([100, 1000] as const).map(per => (
+                <button type="button" key={per} aria-pressed={per === selected.per}
+                  onClick={() => {
+                    if (per !== selected.per) setParams(medicineParams(selected.medicine, selected.setting, selected.symptom, per));
+                  }}>je {formatCount(per)}</button>
+              ))}
+            </div>
+          </div>
+          <div className="effect-intro">
             <StudyChoice {...selected} choose={setting => {
               if (setting === selected.setting) return;
               const retained = setting.symptoms.find(item => item.id === selected.symptom.id);
-              setParams(medicineParams(selected.medicine, setting, retained));
+              setParams(medicineParams(selected.medicine, setting, retained, selected.per));
             }} />
           </div>
-          <p className="effect-byline">{selected.setting.dose} · {selected.setting.period ?? noPeriod} · {selected.setting.study}</p>
+          <p className="effect-byline">{selected.medicine.pill && selected.medicine.pill + ' · '}{selected.setting.dose} · {selected.setting.period ?? noPeriod} · {selected.setting.study}</p>
           <p className="effect-group">{selected.setting.shortPopulation ?? selected.setting.population}</p>
           {selected.setting.arms && <p className="effect-arms">{selected.setting.arms.note}</p>}
           <div className="effect-layout">
@@ -237,19 +261,49 @@ export default function SideEffectsPage() {
               </p>
             )}
           </section>
-          {!present && <ExportTools markdown={effectMarkdown(selected.medicine, selected.setting, selected.symptom)}
+          {!present && <ExportTools markdown={effectMarkdown(selected.medicine, selected.setting, selected.symptom, selected.per)}
             name={['nebenwirkungen', selected.medicine.id, selected.setting.id].join('-')}
             studyUrl={window.location.origin + window.location.pathname + '#/nebenwirkungen?' +
-              medicineParams(selected.medicine, selected.setting, selected.symptom)} />}
+              medicineParams(selected.medicine, selected.setting, selected.symptom, selected.per)} />}
         </div>}
       </div>
     </article>
   );
 }
 
-function Result({ medicine, setting, symptom, showTable }: Selection & { showTable: () => void }) {
-  const f = comparison(medicine, setting, symptom);
+function EffectFigure({ label, events, upper, amount, per, rate, magnify }: {
+  label: string; events: number; upper?: number; amount: string; per: Scale; rate: boolean; magnify: boolean;
+}) {
+  const graphics = useContext(ShowGraphics);
+  const id = useId();
+  return (
+    <figure className="frequency" aria-labelledby={id}>
+      <figcaption id={id}>
+        <span className="group-name">{label}</span>{' '}
+        <span className="frequency-number">
+          <strong>{amount}</strong> <span className="effect-unit">{rate ? 'je' : 'von'} {formatCount(per)}</span>{rate && ' Frauenjahre'}
+          <span className="sr-only">{rate ? ' (Ereignisrate)' : ' Personen mit Ereignis'}</span>
+        </span>
+      </figcaption>
+      {graphics && <Population circles denominator={per} events={events} upper={upper} />}
+      {graphics && magnify ? (
+        <div className="magnified"><Population circles denominator={1} events={events} upper={upper} />
+          <span>Erster Kreis<br />vergrößert</span>
+        </div>
+      ) : !rate && upper === undefined && (
+        <p className="remaining">{events > 0 && frequency(per - events) === formatCount(per)
+          ? 'Fast ' + formatCount(per) : frequency(per - events)} ohne Ereignis</p>
+      )}
+    </figure>
+  );
+}
+
+function Result({ medicine, setting, symptom, per, showTable }: Selection & { showTable: () => void }) {
+  const f = comparison(medicine, setting, symptom, per);
   const labels = groupLabels(medicine, setting);
+  const graphics = useContext(ShowGraphics);
+  const rate = setting.observational === 'rate';
+  const magnify = Math.max(f.icons.upper ?? f.icons.drug, f.icons.control) < 1;
   return (
     <section className="study-body effect-result" aria-label="Ausgewähltes Ereignis">
       <div className="outcome-head">
@@ -260,10 +314,17 @@ function Result({ medicine, setting, symptom, showTable }: Selection & { showTab
       </div>
       {symptom.subgroup && <p className="subgroup">{symptom.subgroup}</p>}
       <div className="pair">
-        <IconArray label={labels.treatment} denominator={setting.per} events={f.icons.drug} belowOne={f.belowOne.drug} />
-        <IconArray label={labels.control} denominator={setting.per} events={f.icons.control} belowOne={f.belowOne.control} />
+        <EffectFigure label={labels.treatment} events={f.icons.drug} upper={f.icons.upper} amount={f.drug}
+          rate={rate} per={per} magnify={magnify} />
+        <EffectFigure label={labels.control} events={f.icons.control} amount={f.control}
+          rate={rate} per={per} magnify={magnify} />
       </div>
-      <Legend denominator={setting.per} rounded />
+      {graphics && <div className="legend">
+        <span><i />{rate ? 'Ereignisse' : 'Mit Ereignis'}</span>
+        {!rate && <span><i />Ohne Ereignis</span>}
+        {f.icons.upper !== undefined && <span className="range-key"><i />Bis zur oberen Schätzung</span>}
+        <span>{rate ? '1 Kreis = 1 Ereignis' : '1 Kreis = 1 Person'} · Teilfüllung = Anteil</span>
+      </div>}
       <div className="effect-reading" role="status" aria-atomic="true">
         <span className="sr-only">{setting.study} · {setting.label} · {symptom.label}. </span>
         <strong>{f.difference}</strong>

@@ -21,7 +21,7 @@ function shortEmpa(dose: 10 | 25): Setting {
   return {
     id: 'kurz-' + dose, label: dose + ' mg', study: '5 Studien', dose: dose + ' mg täglich',
     population: 'Erwachsene mit Typ-2-Diabetes, im Mittel 56 Jahre alt.',
-    period: '18 bis 24 Wochen', per: 1000,
+    period: '18 bis 24 Wochen',
     context: 'Eine Studie mit alleiniger Gabe, vier als Zusatztherapie. Mittlere Einnahmedauer 23 Wochen. ' +
       (low ? '999' : '977') + ' mit Empagliflozin, 995 mit Placebo. Zu Harnwegsinfekten zählten auch Bakterien im Urin ohne Beschwerden. ' + groups,
     sources: [dailyMed('Jardiance, Tab. 2', '59ed43d9-b4e0-72a2-e063-6394a90a327d'), safety],
@@ -42,7 +42,7 @@ export const empagliflozin: Medicine = {
   settings: [shortEmpa(10), shortEmpa(25), {
     id: 'empa-reg', label: 'Langzeit', study: 'EMPA-REG OUTCOME', dose: '10 oder 25 mg täglich',
     population: 'Erwachsene mit Typ-2-Diabetes und bestehender Herz-Kreislauf-Erkrankung.',
-    period: 'Behandlung im Median 2,6 Jahre', per: 1000,
+    period: 'Behandlung im Median 2,6 Jahre',
     context: 'Beide Dosen zusammen, zusätzlich zur üblichen Behandlung. Nierenfunktion zu Beginn: eGFR mindestens 30 ml/min/1,73 m². Die Sicherheitstabelle zählt Ereignisse bis sieben Tage nach der letzten Dosis. Die Nachbeobachtung insgesamt dauerte im Median 3,1 Jahre.',
     sources: [doi('Zinman et al. · NEJM 2015, Tab. 2', '10.1056/NEJMoa1504720'), safety],
     symptoms: observed(2333, 4687, [
@@ -60,7 +60,7 @@ export const empagliflozin: Medicine = {
 export const dapagliflozin: Medicine = {
   id: 'dapagliflozin', name: 'Dapagliflozin', aliases: 'Forxiga Farxiga SGLT2', warning,
   settings: [{
-    id: 'kurz', label: 'Kurzzeit', study: '12 Studien', dose: '10 mg täglich', period: '12 bis 24 Wochen', per: 1000,
+    id: 'kurz', label: 'Kurzzeit', study: '12 Studien', dose: '10 mg täglich', period: '12 bis 24 Wochen',
     population: 'Erwachsene mit Typ-2-Diabetes, im Mittel 55 Jahre alt.',
     context: 'Vier Studien mit alleiniger Gabe, acht als Zusatztherapie. Mittlere Einnahmedauer 21 Wochen. 1.193 mit Dapagliflozin, 1.393 mit Placebo. Die Nierenfunktion war meist normal oder leicht eingeschränkt. ' + groups,
     sources: [dailyMed('Farxiga, Tab. 1', 'ef9e9c8c-5460-4193-952a-0c249dd071bd'), safety],
@@ -76,7 +76,7 @@ export const dapagliflozin: Medicine = {
   }, {
     id: 'declare', label: 'Langzeit', study: 'DECLARE-TIMI 58', dose: '10 mg täglich',
     population: 'Erwachsene mit Typ-2-Diabetes und Gefäßerkrankung oder mehreren Herz-Kreislauf-Risikofaktoren.',
-    period: 'im Median 4,2 Jahre', per: 1000,
+    period: 'im Median 4,2 Jahre',
     context: 'Nach einer vier- bis achtwöchigen Vorphase mit Placebo. Hier zählen nur Personen, die mindestens eine Studiendosis erhielten. Anders als in den Kurzzeitstudien wurden bei Genitalinfektionen nur schwerwiegende Fälle oder solche mit Therapieabbruch erfasst.',
     sources: [doi('Wiviott et al. · NEJM 2019, Tab. 2', '10.1056/NEJMoa1812389'), safety],
     symptoms: observed(8569, 8574, [

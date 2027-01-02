@@ -1,12 +1,13 @@
 import type { Trial } from '../types/study';
 import { counts, pubmed, rates } from './studies/sources';
 import { weightPlaceboTrials } from './studies/weight';
-import { dailyMed, doi, observed, percentages, type Medicine, type Setting } from './medicines/shared';
+import { dailyMed, doi, observed, percentages, type Medicine, type Scale, type Setting } from './medicines/shared';
 import { dapagliflozin, empagliflozin } from './medicines/sglt2';
 import { carbimazole, thiamazole } from './medicines/thyroid';
 import { alendronate, denosumab, zoledronate } from './medicines/bones';
+import { pills } from './medicines/contraception';
 
-export type { Medicine, Setting, Symptom } from './medicines/shared';
+export type { Medicine, Scale, Setting, Symptom } from './medicines/shared';
 export const effectsTitle = 'Medikamentennebenwirkungen';
 export const checked = '02.01.2027';
 export const leafletStudy = {
@@ -27,7 +28,7 @@ const homeNote = 'Fehlende Laborwerte wurden teilweise durch frühere Messungen 
 const metformin: Medicine = {
   id: 'metformin', name: 'Metformin',
   settings: [{
-    ...initial, id: 'start', label: '24 Wochen', dose: '500 oder 1.000 mg zweimal täglich', per: 100,
+    ...initial, id: 'start', label: '24 Wochen', dose: '500 oder 1.000 mg zweimal täglich',
     context: 'Die Studie hatte sechs Gruppen. Hier sind nur die beiden Metformin-Dosen zusammengefasst und mit Placebo verglichen. Niemand in diesen drei Gruppen erhielt zusätzlich Sitagliptin als Studienmittel.',
     symptoms: observed(176, 364, [
       ['durchfall', 'Durchfall', 7, 28],
@@ -37,7 +38,7 @@ const metformin: Medicine = {
     ]),
   }, {
     id: 'us', label: '29 Wochen', study: 'US-Studie', dose: 'bis 2.550 mg täglich',
-    period: '29 Wochen', per: 100,
+    period: '29 Wochen',
     population: 'Menschen mit Adipositas und Typ-2-Diabetes, deren Blutzucker unter einer Diät deutlich erhöht blieb.',
     context: '141 erhielten nicht retardiertes Metformin, 145 Placebo. Die US-Produktinformation listet nur in der Metformingruppe häufigere Beschwerden über 5 %. Andere Dosierungen und Studien können sehr andere Zahlen ergeben.',
     sources: [dailyMed('Metformin, Abschnitte 6.1 (Tab. 1) und 14.1 (29 Wochen)', '8c1848f9-c113-4552-b6ef-715e72630ad9')],
@@ -50,16 +51,16 @@ const metformin: Medicine = {
     ]),
   }, {
     id: 'home', label: 'Vitamin B12', study: 'HOME', dose: 'im Mittel 2.050 mg täglich',
-    period: '4,3 Jahre', per: 100,
+    period: '4,3 Jahre',
     population: 'Menschen von 30 bis 80 Jahren mit Typ-2-Diabetes. Beide Gruppen wurden mit Insulin behandelt.',
     context: 'Am letzten Termin lagen Blutproben von 256 der 390 Teilnehmenden vor. Fehlende Werte wurden durch die letzte Messung ersetzt. Früh erkannte Mängel wurden behandelt und in späteren Auswertungen ausgeschlossen. Die Intervalle stammen aus der Publikation.',
     sources: [{ title: 'de Jager et al. · BMJ 2010, Vitamin B12 bei Studienende',
       url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC2874129/' }],
     symptoms: [
       { id: 'mangel', label: 'Vitamin-B12-Mangel (unter 150 pmol/l)', values: rates(2.7, 9.9),
-        published: { range: '2,3 bis 12,1', note: homeNote } },
+        published: { range: [2.3, 12.1], note: homeNote } },
       { id: 'niedrig', label: 'Niedriges Vitamin B12 (150 bis 220 pmol/l)', values: rates(7, 18.2),
-        published: { range: '4,6 bis 17,9', note: homeNote } },
+        published: { range: [4.6, 17.9], note: homeNote } },
     ],
   }],
 };
@@ -67,7 +68,7 @@ const metformin: Medicine = {
 const sitagliptin: Medicine = {
   id: 'sitagliptin', name: 'Sitagliptin',
   settings: [{
-    ...initial, id: 'allein', label: 'Allein', dose: '100 mg täglich', per: 1000,
+    ...initial, id: 'allein', label: 'Allein', dose: '100 mg täglich',
     context: 'Nur die beiden Gruppen Sitagliptin allein (179 Personen) und Placebo (176). Für symptomatische Unterzuckerungen war kein Messwert vorgeschrieben. Beide Anteile sind gerundet.',
     sources: [...initial.sources, dailyMed('Januvia, Abschnitt 6.1, Tab. 2 und Abschnitt zu Unterzuckerungen', '62c4f58b-2b28-4825-aeb6-213ab9b7a026')],
     symptoms: [
@@ -81,7 +82,7 @@ const sitagliptin: Medicine = {
     ],
   }, {
     id: 'glimepirid', label: 'Mit Glimepirid', study: 'Hermansen et al.', dose: '100 mg täglich',
-    period: '24 Wochen', per: 100,
+    period: '24 Wochen',
     population: 'Erwachsene mit Typ-2-Diabetes unter Glimepirid, teils zusätzlich mit Metformin.',
     context: 'Glimepirid wurde in beiden Gruppen weitergenommen. Unterzuckerungen wurden anhand der Beschwerden erfasst, auch ohne Messwert. Die Zahlen gelten nicht für Sitagliptin allein.',
     sources: [dailyMed('Januvia, Tab. 1 und 3, Zusatz zu Glimepirid', '62c4f58b-2b28-4825-aeb6-213ab9b7a026'),
@@ -100,7 +101,7 @@ const atorvastatin: Medicine = {
   id: 'atorvastatin', name: 'Atorvastatin',
   settings: [{
     id: 'pool', label: 'Alle Dosen', study: '17 Placebo-Studien', dose: '10 bis 80 mg täglich',
-    period: 'Median 53 Wochen', per: 1000,
+    period: 'Median 53 Wochen',
     population: 'Teilnehmende im Alter von 10 bis 93 Jahren aus 17 Studien zu Atorvastatin.',
     context: '8.755 mit Atorvastatin, 7.311 mit Placebo. Die US-Tabelle enthält nur häufigere Ereignisse unter Atorvastatin ab 2 %. Der zusammengefasste Unterschied berücksichtigt die einzelnen Studien nicht getrennt. ' + statinNote,
     sources: [dailyMed('Atorvastatin, Tab. 1, alle Dosierungen', '266d62d0-dd2b-32a4-e063-6394a90a2e5e'), statinStudy],
@@ -116,7 +117,7 @@ const rosuvastatin: Medicine = {
   id: 'rosuvastatin', name: 'Rosuvastatin',
   settings: [{
     id: 'jupiter', label: 'Primärprävention', study: 'JUPITER', dose: '20 mg täglich',
-    period: 'Median 1,9 Jahre', per: 1000,
+    period: 'Median 1,9 Jahre',
     population: 'Männer ab 50 und Frauen ab 60 ohne bekannte Gefäßerkrankung oder Diabetes, mit LDL unter 130 mg/dl und erhöhtem Entzündungswert (hsCRP ab 2 mg/l).',
     context: 'Je 8.901 Personen. Die US-Tabelle listet nur unter Rosuvastatin häufiger gemeldete Ereignisse ab 2 %. ' + statinNote,
     sources: [dailyMed('Crestor, Tab. 4, JUPITER', '325a5d0e-9a72-4015-9fcd-1655fb504cee'),
@@ -136,7 +137,7 @@ const ramipril: Medicine = {
   warning: 'Bei Atemnot oder plötzlicher Schwellung von Zunge oder Rachen sofort 112 rufen.',
   settings: [{
     id: 'hope', label: 'Hohes Gefäßrisiko', study: 'HOPE', dose: 'Zieldosis 10 mg täglich',
-    period: 'im Mittel rund 5 Jahre', per: 1000,
+    period: 'im Mittel rund 5 Jahre',
     population: 'Menschen ab 55 mit Gefäßerkrankung oder Diabetes plus weiterem Risikofaktor, ohne bekannte Herzschwäche oder deutlich verminderte Pumpfunktion.',
     context: 'Erfasst wurden Gründe für eine Pause oder das Absetzen nach einer Vorphase mit Ramipril und Placebo. Beschwerden ohne Unterbrechung sind hier nicht gezählt.',
     sources: [doi('HOPE · NEJM 2000, Tab. 2', '10.1056/NEJM200001203420301'),
@@ -154,7 +155,7 @@ const candesartan: Medicine = {
   id: 'candesartan', name: 'Candesartan',
   settings: [{
     id: 'blutdruck', label: 'Bluthochdruck', study: 'Placebo-Studien', dose: 'verschiedene Dosen',
-    period: null, per: 1000, population: 'Erwachsene mit Bluthochdruck.',
+    period: null, population: 'Erwachsene mit Bluthochdruck.',
     context: 'Doppelblinde Studien, 1.388 Personen mit Candesartan und 573 mit Placebo. Die Tabelle nennt keinen gemeinsamen Zeitraum und keine Häufigkeiten pro Einzeldosis.',
     sources: [{ title: 'Health Canada · APO-Candesartan, Tab. 1', url: 'https://pdf.hres.ca/dpd_pm/00072427.PDF#page=9' }],
     symptoms: percentages([
@@ -166,7 +167,7 @@ const candesartan: Medicine = {
     ]),
   }, {
     id: 'charm', label: 'Herzschwäche', study: 'CHARM', dose: 'bis 32 mg täglich',
-    period: 'Median 38 Monate', per: 1000, population: 'Erwachsene mit Beschwerden durch chronische Herzschwäche.',
+    period: 'Median 38 Monate', population: 'Erwachsene mit Beschwerden durch chronische Herzschwäche.',
     context: '3.803 mit Candesartan, 3.796 mit Placebo. Drei Studien mit unterschiedlicher Pumpfunktion und Begleittherapie. Kein Vergleich bei reinem Bluthochdruck.',
     sources: [dailyMed('Atacand, Abschnitte 5.3 bis 5.5 und 6.1', '94a59260-d2b6-464a-b5b9-bbc599e57e10'),
       pubmed(13678868, 'Pfeffer et al. · Lancet 2003, CHARM-Overall')],
@@ -182,7 +183,7 @@ const losartan: Medicine = {
   id: 'losartan', name: 'Losartan',
   settings: [{
     id: 'blutdruck', label: 'Bluthochdruck', study: 'Kontrollierte Studien', dose: 'allein, verschiedene Dosen',
-    period: null, per: 1000, population: 'Menschen mit Bluthochdruck ohne erkennbare andere Ursache.',
+    period: null, population: 'Menschen mit Bluthochdruck ohne erkennbare andere Ursache.',
     context: '2.085 mit Losartan allein und 535 mit Placebo. Die zusammengefasste Tabelle nennt keinen gemeinsamen Zeitraum und trennt die Dosen nicht.',
     sources: [{ title: 'Health Canada · Losartan, Tab. 2', url: 'https://pdf.hres.ca/dpd_pm/00070683.PDF#page=13' }],
     symptoms: percentages([
@@ -194,7 +195,7 @@ const losartan: Medicine = {
     ]),
   }, {
     id: 'renaal', label: 'Diabetische Nierenerkrankung', study: 'RENAAL', dose: '50 bis 100 mg täglich',
-    period: 'im Mittel 3,4 Jahre', per: 100,
+    period: 'im Mittel 3,4 Jahre',
     population: 'Menschen mit Typ-2-Diabetes, eingeschränkter Nierenfunktion und deutlichem Eiweißverlust im Urin.',
     context: '751 mit Losartan, 762 mit Placebo. Andere Blutdruckmittel waren in beiden Gruppen möglich. Die historische US-Tabelle listet Ereignisse ab 4 %, die mit Losartan häufiger waren. Nicht auf unkomplizierten Bluthochdruck übertragbar.',
     sources: [{ title: 'FDA · Cozaar 2012, RENAAL, unerwünschte Ereignisse',
@@ -214,7 +215,7 @@ function weightSetting(trial: Trial, dose: string): Setting {
   const step = trial === weightPlaceboTrials.semaglutide;
   return {
     id: trial.id, cohort: 'Ohne Diabetes', label: dose, dose: dose + ' wöchentlich', study: trial.study,
-    period: step ? '68 Wochen plus Nachbeobachtung' : '72 Wochen Behandlung', per: 100,
+    period: step ? '68 Wochen plus Nachbeobachtung' : '72 Wochen Behandlung',
     population: 'Erwachsene ohne Diabetes, BMI ab 30 oder ab 27 mit gewichtsbezogener Begleiterkrankung.',
     context: 'Beide Gruppen erhielten Lebensstilberatung. ' + (step
       ? 'Gezählt wurde während der Behandlung und bis 49 Tage nach der letzten Gabe, ohne vorübergehende Unterbrechungen.'
@@ -230,7 +231,7 @@ function sustain(dose: '0,5 mg' | '1 mg'): Setting {
   const low = dose === '0,5 mg';
   return {
     id: low ? 'sustain-1-05' : 'sustain-1-1', cohort: 'Typ-2-Diabetes', label: dose,
-    study: 'SUSTAIN 1', dose: dose + ' wöchentlich', period: '30 Wochen plus 5 Wochen Nachbeobachtung', per: 100,
+    study: 'SUSTAIN 1', dose: dose + ' wöchentlich', period: '30 Wochen plus 5 Wochen Nachbeobachtung',
     population: 'Erwachsene mit Typ-2-Diabetes, bisher nur mit Ernährung und Bewegung behandelt. HbA1c von 7 bis 10 %.',
     context: 'Einschließlich Dosissteigerung. Gezählt sind Personen mit mindestens einer Gabe. Die beiden Placebogruppen wurden zusammengefasst. Kein Vergleich bei gleichzeitiger Insulintherapie.',
     sources: [doi('Sorli et al. · Lancet Diabetes Endocrinol 2017, Tab. 4', '10.1016/S2213-8587(17)30013-X'),
@@ -251,7 +252,7 @@ function surpass(dose: 5 | 10 | 15): Setting {
   } as const)[dose];
   return {
     id: 'surpass-1-' + dose, cohort: 'Typ-2-Diabetes', label: dose + ' mg', study: 'SURPASS-1',
-    dose: dose + ' mg wöchentlich', period: '40 Wochen plus 4 Wochen Nachbeobachtung', per: 100,
+    dose: dose + ' mg wöchentlich', period: '40 Wochen plus 4 Wochen Nachbeobachtung',
     population: 'Erwachsene mit Typ-2-Diabetes und erhöhtem Blutzucker trotz Ernährungstherapie und Bewegung. Bisher keine Spritzen gegen Diabetes.',
     shortPopulation: 'Erwachsene mit Typ-2-Diabetes, bisher ohne Spritzen gegen Diabetes.',
     context: 'Einschließlich Dosissteigerung. Alle drei Dosen nutzen dieselbe Placebogruppe. Bei Bedarf waren zusätzliche Medikamente zur Blutzuckersenkung erlaubt.',
@@ -281,7 +282,7 @@ const tirzepatide: Medicine = {
 const prednisolone: Medicine = {
   id: 'prednisolon', name: 'Prednisolon',
   settings: [{
-    id: 'kurz', label: '7 Tage', study: 'Venekamp et al.', dose: '30 mg täglich', period: 'erste Woche', per: 100,
+    id: 'kurz', label: '7 Tage', study: 'Venekamp et al.', dose: '30 mg täglich', period: 'erste Woche',
     population: 'Erwachsene mit akuter, unkomplizierter Nasennebenhöhlenentzündung in Hausarztpraxen.',
     context: 'Sieben Tage Einnahme. Nicht alle beantworteten jede Frage. Keine der gezeigten Beschwerden unterschied sich statistisch gesichert. Die Studie zeigte hier keinen klinisch relevanten Nutzen der alleinigen Kortisontherapie.',
     sources: [doi('Venekamp et al. · CMAJ 2012, Tab. 4, Woche 1', '10.1503/cmaj.120430')],
@@ -294,7 +295,7 @@ const prednisolone: Medicine = {
     ],
   }, {
     id: 'gloria', label: 'Langzeittherapie', study: 'GLORIA', dose: '5 mg täglich',
-    period: '2 Jahre geplant, im Mittel 19 Monate in der Studie', per: 100,
+    period: '2 Jahre geplant, im Mittel 19 Monate in der Studie',
     population: 'Menschen ab 65 mit aktiver rheumatoider Arthritis, zusätzlich zur üblichen Therapie.',
     context: 'Der Sammelendpunkt umfasst unter anderem schwerwiegende Ereignisse, Therapieabbrüche und behandlungsbedürftige Infektionen. Letztere trugen besonders zum Unterschied bei. Erfasst wurde bis drei Monate nach Absetzen oder Beginn der Dosisreduktion. Für die Wirbelbrüche liegen nur bei einem Teil Bilder vor.',
     sources: [{ title: 'Boers et al. · Ann Rheum Dis 2022, Tab. 4 und 5', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9209692/' }],
@@ -313,7 +314,7 @@ const cabergoline: Medicine = {
   id: 'cabergolin', name: 'Cabergolin', aliases: 'Carbergolin',
   settings: [{
     id: 'prolaktin', label: 'Erhöhtes Prolaktin', study: 'Dosisstudie', dose: '0,125 bis 1 mg zweimal pro Woche',
-    period: '4 Wochen', per: 100,
+    period: '4 Wochen',
     population: 'Frauen mit erhöhtem Prolaktinspiegel.',
     context: 'Vier Dosisgruppen zusammen, in der ersten Woche halbe Dosis. Nur 20 Frauen erhielten Placebo, schon eine Meldung verändert dort den Anteil um 5 Prozentpunkte. Für Langzeitfolgen zu kurz.',
     sources: [dailyMed('Cabergolin, 4-wöchige Placebo-Studie', '67db5c74-b0f8-4684-b025-d4c9837c62b6'),
@@ -333,7 +334,7 @@ const spironolactone: Medicine = {
   id: 'spironolacton', name: 'Spironolacton',
   settings: [{
     id: 'safa', label: 'Akne', study: 'SAFA', dose: '50 mg, ab Woche 6 bei Verträglichkeit 100 mg täglich',
-    period: '24 Wochen', per: 100,
+    period: '24 Wochen',
     population: 'Frauen ab 18 mit Gesichtsakne seit mindestens sechs Monaten, für die ein Antibiotikum zum Einnehmen infrage kam.',
     context: 'Ausgewählte Beschwerden aus Fragebögen bis Woche 24. Von den Einzelbeschwerden unterschieden sich nur Kopfschmerzen im Test der Studie statistisch. Kein Vergleich zur Behandlung eines Aldosteronüberschusses.',
     sources: [doi('Santer et al. · BMJ 2023, Tab. 4', '10.1136/bmj-2022-074349')],
@@ -346,7 +347,7 @@ const spironolactone: Medicine = {
     ]),
   }, {
     id: 'rales', label: 'Herzschwäche', study: 'RALES', dose: 'anfangs 25 mg täglich', period: 'im Mittel 2 Jahre',
-    per: 1000, population: 'Menschen mit schwerer Herzschwäche und stark verminderter Pumpfunktion (höchstens 35 %).',
+    population: 'Menschen mit schwerer Herzschwäche und stark verminderter Pumpfunktion (höchstens 35 %).',
     context: 'Zusätzlich zur damaligen Standardtherapie und mit Kontrollen. Kalium über 5,0 mmol/l oder Kreatinin über 2,5 mg/dl führten zum Ausschluss. Brustbeschwerden wurden in der Tabelle nur für Männer ausgewiesen.',
     sources: [doi('Pitt et al. · NEJM 1999, Tab. 4', '10.1056/NEJM199909023411001')],
     symptoms: [
@@ -364,7 +365,7 @@ const thyroxine: Medicine = {
   id: 'l-thyroxin', name: 'L-Thyroxin', aliases: 'Levothyroxin L Thyroxin',
   settings: [{
     id: 'trust', label: 'Subklinische Unterfunktion', study: 'TRUST', dose: 'angepasst, nach 1 Jahr im Median 50 µg täglich',
-    period: 'Median 18 Monate, Placebo 17,3 Monate', per: 1000,
+    period: 'Median 18 Monate, Placebo 17,3 Monate',
     population: 'Menschen ab 65 mit wiederholt erhöhtem TSH und normalem freiem T4 (subklinische Unterfunktion).',
     context: 'Wenige Ereignisse. Die Anteile berücksichtigen unterschiedliche Beobachtungszeiten nicht. Weder Schutz noch Schaden sind für diese Ereignisse gesichert. Nicht auf eine manifeste Unterfunktion, eine Überdosierung oder eine gezielte TSH-Unterdrückung übertragbar.',
     sources: [doi('Stott et al. · NEJM 2017, Tab. 3', '10.1056/NEJMoa1603825')],
@@ -381,7 +382,8 @@ export const medicines = [
   alendronate, atorvastatin, cabergoline, candesartan, carbimazole, dapagliflozin, denosumab,
   empagliflozin, losartan, thyroxine, metformin, prednisolone, ramipril, rosuvastatin,
   semaglutide, sitagliptin, spironolactone, thiamazole, tirzepatide, zoledronate,
-];
+  ...pills,
+].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
 export function resolveMedicine(params: URLSearchParams) {
   const drug = params.get('mittel');
@@ -392,9 +394,12 @@ export function resolveMedicine(params: URLSearchParams) {
   const symptom = event === null ? setting?.symptoms[0] : setting?.symptoms.find(item => item.id === event);
   if (!medicine || !setting || !symptom || (drug === null && (group !== null || event !== null))
       || ['mittel', 'gruppe', 'ereignis'].some(key => params.getAll(key).length > 1)) return null;
-  return { medicine, setting, symptom };
+  const per: Scale = params.get('je') === '1000' ? 1000 : 100;
+  return { medicine, setting, symptom, per };
 }
 
-export function medicineParams(medicine: Medicine, setting = medicine.settings[0]!, symptom = setting.symptoms[0]!) {
-  return new URLSearchParams({ mittel: medicine.id, gruppe: setting.id, ereignis: symptom.id });
+export function medicineParams(medicine: Medicine, setting = medicine.settings[0]!, symptom = setting.symptoms[0]!, per: Scale = 100) {
+  const params = new URLSearchParams({ mittel: medicine.id, gruppe: setting.id, ereignis: symptom.id });
+  if (per === 1000) params.set('je', '1000');
+  return params;
 }

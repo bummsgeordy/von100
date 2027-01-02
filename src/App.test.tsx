@@ -522,12 +522,12 @@ describe('Nebenwirkungen im Gespräch', () => {
     visit('/');
     fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Medikamentennebenwirkungen' }));
     expect(document.title).toBe('Medikamentennebenwirkungen · von100');
-    expect(screen.getByRole('figure', { name: /Mit Metformin 8 von 100/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Mit Metformin 7,7 von 100/ })).toBeTruthy();
     expect(screen.getByRole('figure', { name: /Ohne \(Placebo\) 4 von 100/ })).toBeTruthy();
     expect(screen.getByText('NNTH ≈ 27')).toBeTruthy();
     expect(screen.getByText(/397 Laien/)).toBeTruthy();
     const list = screen.getByRole('complementary', { name: 'Wirkstoffe' });
-    expect(within(list).getAllByRole('button')).toHaveLength(20);
+    expect(within(list).getAllByRole('button')).toHaveLength(27);
     expect(button('Metformin').getAttribute('aria-pressed')).toBe('true');
     const search = screen.getByRole('searchbox', { name: 'Wirkstoff suchen' });
     const type = (value: string) => fireEvent.change(search, { target: { value } });
@@ -539,7 +539,7 @@ describe('Nebenwirkungen im Gespräch', () => {
     expect(button('L-Thyroxin')).toBeTruthy();
     type('TIRZE');
     press('Tirzepatid');
-    expect(within(list).getAllByRole('button')).toHaveLength(20);
+    expect(within(list).getAllByRole('button')).toHaveLength(27);
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Tirzepatid' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     press('Tabelle (5)');
@@ -586,7 +586,7 @@ describe('Nebenwirkungen im Gespräch', () => {
 
   it('zeigt beide aktiven Gruppen und verwechselt die Kohorte nicht mit einem Dosisversuch', () => {
     visit('/nebenwirkungen?mittel=carbimazol');
-    expect(screen.getByRole('figure', { name: /Mit T4 14 von 100/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Mit T4 14,3 von 100/ })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: 'Angepasst' })).toBeTruthy();
     expect(document.body.textContent).not.toContain('Placebo');
     press('Kinder und Jugendliche');
@@ -603,9 +603,55 @@ describe('Nebenwirkungen im Gespräch', () => {
 
   it('zeigt für seltene Ereignisse keine scheinbare Null', () => {
     visit('/nebenwirkungen?mittel=denosumab&ereignis=haut-schwer');
-    expect(screen.getByRole('figure', { name: /Ohne .*< 1 von 1.000/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Ohne .*0,026 von 100/ })).toBeTruthy();
     expect(download()).toContain('Placebo 1 von 3.876');
     expect(download()).toContain('Anschlussbehandlung');
+  });
+
+  it('übernimmt die Skala für Teilkreise, Tabelle, Auswahl, Export und Link, aber nicht für die NNT', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const { container } = visit('/nebenwirkungen?mittel=ramipril');
+    expect(button('je 100').getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelectorAll('figure .population-100 > path')).toHaveLength(2);
+    expect(screen.getByText('NNTH ≈ 19')).toBeTruthy();
+    press('je 1.000');
+    expect(container.querySelectorAll('figure .population-1000 > path')).toHaveLength(2);
+    expect(screen.getByText('NNTH ≈ 19')).toBeTruthy();
+    press('Metformin');
+    press('Vitamin B12');
+    expect(screen.getByRole('table', { name: /je 1.000 Personen/ })).toBeTruthy();
+    expect(download()).toContain('23 bis 121 je 1.000');
+    press('Studienlink kopieren');
+    await screen.findByText('Studienlink in die Zwischenablage kopiert.');
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/mittel=metformin&gruppe=home&ereignis=.+&je=1000$/));
+    press('je 100');
+    expect(download()).toContain('2,3 bis 12,1 je 100');
+  });
+
+  it('trennt Mini- und Kombipillen, Schätzbereiche und Raten auch in der Gesprächsansicht', () => {
+    const { container } = visit('/nebenwirkungen');
+    press('Pille');
+    expect(screen.queryByRole('button', { name: 'Metformin' })).toBeNull();
+    expect(button('Minipille Drospirenon')).toBeTruthy();
+    press('Kombipille Drospirenon + EE');
+    press('Gefäße');
+    expect(screen.getByRole('figure', { name: /Kombipille 0,09–0,12 von 100/ })).toBeTruthy();
+    expect(container.querySelectorAll('.magnified .population-1')).toHaveLength(2);
+    expect(download()).toContain('0,07–0,1 mehr');
+    press('Minipille Drospirenon');
+    expect(screen.getByText(/Keine belastbare Einzelrate/)).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Minipillen 0,036 je 100 Frauenjahre/ })).toBeTruthy();
+    expect(download()).toContain('je 100 Frauenjahre unter Minipillen');
+    expect(screen.getByRole('table', { name: /100 Frauenjahre/ })).toBeTruthy();
+    expect(download()).not.toContain('Placebo');
+    press('Krebs');
+    expect(download()).toContain('0,0084 mehr');
+    expect(screen.queryByRole('button', { name: 'Gebärmutterhals' })).toBeNull();
+    press('Gesprächsansicht');
+    press('je 1.000');
+    expect(screen.getByRole('figure', { name: /Mit Pille 0,925 von 1.000/ })).toBeTruthy();
+    expect(screen.getByText('Keine kausale NNT')).toBeTruthy();
   });
 
   it('gibt nur passende Dosen frei und blendet auf Wunsch nur die Bilder aus', () => {
@@ -620,7 +666,7 @@ describe('Nebenwirkungen im Gespräch', () => {
     fireEvent.click(screen.getByLabelText('Grafiken'));
     expect(container.querySelector('.population')).toBeNull();
     expect(screen.getByRole('table')).toBeTruthy();
-    expect(screen.getByRole('figure', { name: /Mit Semaglutid 11 von 100/ })).toBeTruthy();
+    expect(screen.getByRole('figure', { name: /Mit Semaglutid 10,8 von 100/ })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(document.activeElement).toBe(button('Gesprächsansicht'));
     expect(container.querySelectorAll('.population')).toHaveLength(2);
@@ -660,6 +706,7 @@ describe('Zugängliche Seitenstruktur', () => {
     '/nebenwirkungen', '/nebenwirkungen?mittel=tirzepatid', '/nebenwirkungen?mittel=ramipril',
     '/nebenwirkungen?mittel=carbimazol', '/nebenwirkungen?mittel=thiamazol&gruppe=agranulozytose',
     '/nebenwirkungen?mittel=empagliflozin', '/nebenwirkungen?mittel=denosumab&ereignis=haut-schwer',
+    '/nebenwirkungen?mittel=levonorgestrel-ee&gruppe=venen', '/nebenwirkungen?mittel=desogestrel&gruppe=brust&je=1000',
     '/evidence', '/evidence?thema=studie', '/about'])(
     'prüft Beschriftungen, ARIA und Struktur auf %s', async path => {
       visit(path);

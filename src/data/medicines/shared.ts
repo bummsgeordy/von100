@@ -1,28 +1,40 @@
 import type { Citation, Values } from '../../types/study';
 import { counts, rates } from '../studies/sources';
 
+export type Scale = 100 | 1000;
+
+// Standardised rates and modelled risks are not event counts or trial arms.
+export interface Published {
+  type: 'published';
+  per: 100 | 1000 | 10000 | 100000;
+  control: number;
+  treatment: number;
+  upper?: number;
+  difference?: number;
+  interval?: [number, number];
+}
+
 export interface Symptom {
   id: string;
   label: string;
-  values: Values;
+  values: Values | Published;
   subgroup?: string;
-  published?: { range: string; note: string };
+  published?: { range: [number, number]; note: string };
 }
 
 export interface Setting {
   id: string;
   label: string;
-  cohort?: 'Ohne Diabetes' | 'Typ-2-Diabetes';
+  cohort?: 'Ohne Diabetes' | 'Typ-2-Diabetes' | 'Beschwerden' | 'Gefäße' | 'Krebs';
   study: string;
   dose: string;
   population: string;
   shortPopulation?: string;
   period: string | null;
-  per: 100 | 1000;
   context: string;
   // A dose or regimen comparison must never be shown as a placebo comparison.
   arms?: { treatment: string; control: string; note: string };
-  observational?: boolean;
+  observational?: 'dose' | 'rate' | 'model';
   sources: Citation[];
   symptoms: Symptom[];
 }
@@ -30,6 +42,7 @@ export interface Setting {
 export interface Medicine {
   id: string;
   name: string;
+  pill?: 'Minipille' | 'Kombipille';
   aliases?: string;
   warning?: string;
   settings: Setting[];
